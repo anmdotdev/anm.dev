@@ -12,7 +12,7 @@ const OpenSourceProjects = ({ compactBottomSpacing = false }: OpenSourceProjects
     className={classnames('mx-auto w-full max-w-3xl pt-4', compactBottomSpacing ? 'pb-8' : 'pb-16')}
   >
     <h2 className="dark:text-dark-text mx-auto mb-8 w-full max-w-lg text-lg font-semibold max-md:px-6">
-      My Open Source Projects
+      My Projects
     </h2>
 
     <ProjectCard cardClickable preloadImage project={OPEN_SOURCE_PROJECTS[0]} showDemoButton />
