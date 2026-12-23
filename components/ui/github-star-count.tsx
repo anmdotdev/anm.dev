@@ -1,6 +1,6 @@
 import Icon from 'components/ui/icon'
 import Link from 'components/ui/link'
-import { getGithubStars } from 'lib/projects'
+import { getGithubStars, getGithubUrl } from 'lib/projects'
 
 interface GithubStarCountProps {
   githubOrgName: string
@@ -10,18 +10,20 @@ interface GithubStarCountProps {
 const GithubStarCount = async ({ githubOrgName, githubRepoName }: GithubStarCountProps) => {
   const githubStars = await getGithubStars(githubOrgName, githubRepoName)
 
+  const githubUrl = getGithubUrl({ githubOrgName, githubRepoName })
+
   return (
     <Link
       analyticsProperties={{
         click_area: 'open_source_github_button',
-        destination_path: `https://github.com/${githubOrgName}/${githubRepoName}`,
+        destination_path: githubUrl,
         link_category: 'github_repository',
         repo_name: githubRepoName,
         source_page: 'open_source',
       }}
       className="border-gray-lighter dark:border-dark-border dark:bg-dark-surface rounded-xs border bg-white text-xs"
       external
-      href={`https://github.com/${githubOrgName}/${githubRepoName}`}
+      href={githubUrl}
       showIcon="never"
     >
       <span className="bg-gray-lightest dark:bg-dark-surface dark:group-hover:bg-dark-surface-hover flex items-center space-x-2 p-1 px-2 group-hover:bg-white">

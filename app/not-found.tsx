@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Page Not Found',
   description:
-    'The page you are looking for does not exist. Browse the blog, open source projects, or professional journey instead.',
+    'The page you are looking for does not exist. Browse the blog, projects, or professional journey instead.',
   robots: { index: false, follow: false },
 }
 
@@ -31,15 +31,15 @@ const NotFound = () => (
       <Link
         analyticsProperties={{
           click_area: 'not_found',
-          destination_path: '/open-source',
+          destination_path: '/projects',
           link_category: 'recovery_link',
           source_page: 'not_found',
         }}
         className="text-link dark:text-dark-link text-sm font-medium"
-        href="/open-source"
+        href="/projects"
         showIcon="never"
       >
-        View open source projects
+        View projects
       </Link>
       <Link
         analyticsProperties={{

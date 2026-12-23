@@ -1,7 +1,7 @@
 import { getBlogPosts } from 'lib/blog/posts'
 import { JOURNEY_ACHIEVEMENTS, JOURNEY_ENTRIES } from 'lib/journey'
 import { EXPERIENCE_YEARS_LABEL } from 'lib/profile'
-import { OPEN_SOURCE_PROJECTS } from 'lib/projects'
+import { isOpenSourceProject, PROJECTS } from 'lib/projects'
 
 export const revalidate = 300
 
@@ -33,9 +33,9 @@ ${post.plainText}
     (a) => `- **${a.title}** (${a.date}): ${a.description}`,
   ).join('\n')
 
-  const projectsContent = OPEN_SOURCE_PROJECTS.map(
+  const projectsContent = PROJECTS.map(
     (p) =>
-      `- **${p.name}**: ${p.description} — GitHub: ${p.githubOrgName}/${p.githubRepoName} — Tags: ${p.tags.map((t) => t.label).join(', ')}`,
+      `- **${p.name}**: ${p.description} — ${isOpenSourceProject(p) ? `GitHub: ${p.githubOrgName}/${p.githubRepoName}` : `Website: ${p.siteUrl}`} — Tags: ${p.tags.map((t) => t.label).join(', ')}`,
   ).join('\n')
 
   const content = `# anm.dev — Full Site Content
@@ -56,7 +56,7 @@ ${journeyContent}
 
 ${achievementsContent}
 
-## Open Source Projects
+## Projects
 
 ${projectsContent}
 

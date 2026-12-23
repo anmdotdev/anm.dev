@@ -172,7 +172,7 @@ Each log line is a wide event with the request outcome and context such as:
 ### Home
 
 - Header navigation and logo clicks are autocaptured with navigation metadata.
-- Open source preview clicks are autocaptured with project metadata.
+- Featured project clicks are autocaptured with project metadata.
 - Recent post clicks are autocaptured with post metadata.
 - Home newsletter signup uses custom submit/success/failure events.
 
@@ -198,7 +198,7 @@ Each log line is a wide event with the request outcome and context such as:
 
 - External company links are autocaptured with journey metadata.
 
-### Open Source
+### Projects
 
 - Project card, demo, and GitHub clicks are autocaptured with project metadata.
 

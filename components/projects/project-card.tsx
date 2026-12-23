@@ -3,34 +3,60 @@ import GithubStarCount from 'components/ui/github-star-count'
 import Icon from 'components/ui/icon'
 import Link from 'components/ui/link'
 import { classnames } from 'lib/helpers'
-import type { IOpenSourceProject } from 'lib/projects'
+import type { Project } from 'lib/projects'
+import { getGithubUrl, isOpenSourceProject } from 'lib/projects'
 import Image from 'next/image'
 import { Suspense } from 'react'
 
-const OpenSourceProject = ({
-  className,
-  image,
-  name,
-  description,
-  tags,
-  githubOrgName,
-  githubRepoName,
-  demoUrl,
-  headingLevel = 'h3',
-  cardClickable = false,
-  showDemoButton = false,
-  preloadImage = false,
-}: IOpenSourceProject & {
+interface ProjectCardProps {
   cardClickable?: boolean
   className?: string
   headingLevel?: 'h2' | 'h3'
   preloadImage?: boolean
+  project: Project
   showDemoButton?: boolean
-}) => {
+}
+
+const getProjectLinks = (project: Project) => {
+  const { name } = project
+
+  if (!isOpenSourceProject(project)) {
+    return {
+      buttonLabel: 'Visit Site',
+      cardLabel: `Open ${name}`,
+      cardUrl: project.siteUrl,
+      siteUrl: project.siteUrl,
+    }
+  }
+
+  return {
+    buttonLabel: 'See Demo',
+    cardLabel: project.demoUrl ? `Open ${name} demo` : `Open ${name} on GitHub`,
+    cardUrl: project.demoUrl ?? getGithubUrl(project),
+    siteUrl: project.demoUrl,
+  }
+}
+
+const ProjectCard = ({
+  className,
+  project,
+  headingLevel = 'h3',
+  cardClickable = false,
+  showDemoButton = false,
+  preloadImage = false,
+}: ProjectCardProps) => {
   const HeadingTag = headingLevel
-  const githubUrl = `https://github.com/${githubOrgName}/${githubRepoName}`
-  const cardLinkUrl = demoUrl || githubUrl
-  const cardLinkLabel = demoUrl ? `Open ${name} demo` : `Open ${name} on GitHub`
+  const { description, image, name, tags } = project
+  const openSourceProject = isOpenSourceProject(project) ? project : null
+  const { buttonLabel, cardLabel, cardUrl, siteUrl } = getProjectLinks(project)
+  // The `open_source` analytics names predate this page and are kept so existing reports still match.
+  const analyticsProperties = {
+    is_demo_link: Boolean(siteUrl),
+    link_category: 'open_source_project',
+    project_name: name,
+    repo_name: openSourceProject?.githubRepoName,
+    source_page: 'open_source',
+  }
 
   return (
     <article
@@ -43,21 +69,17 @@ const OpenSourceProject = ({
       {cardClickable ? (
         <Link
           analyticsProperties={{
-            click_area: cardClickable ? 'open_source_card' : 'open_source_link',
-            destination_path: cardLinkUrl,
-            is_demo_link: Boolean(demoUrl),
-            link_category: 'open_source_project',
-            project_name: name,
-            repo_name: githubRepoName,
-            source_page: 'open_source',
+            ...analyticsProperties,
+            click_area: 'open_source_card',
+            destination_path: cardUrl,
           }}
-          aria-label={cardLinkLabel}
+          aria-label={cardLabel}
           className="dark:focus-visible:outline-dark-text absolute inset-0 z-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
           external
-          href={cardLinkUrl}
+          href={cardUrl}
           showIcon="never"
         >
-          <span className="sr-only">{cardLinkLabel}</span>
+          <span className="sr-only">{cardLabel}</span>
         </Link>
       ) : null}
 
@@ -83,29 +105,30 @@ const OpenSourceProject = ({
           <p className="text-gray-dark dark:text-dark-text-secondary mb-4 text-sm">{description}</p>
           <Chips chips={tags} className="mb-4 text-sm" />
           <div className="pointer-events-auto relative z-20 mt-2 flex flex-wrap gap-3 max-md:justify-center">
-            {showDemoButton && demoUrl ? (
+            {showDemoButton && siteUrl ? (
               <Link
                 analyticsProperties={{
+                  ...analyticsProperties,
                   click_area: 'open_source_demo_button',
-                  destination_path: demoUrl,
-                  is_demo_link: true,
-                  link_category: 'open_source_project',
-                  project_name: name,
-                  repo_name: githubRepoName,
-                  source_page: 'open_source',
+                  destination_path: siteUrl,
                 }}
                 className="border-gray-lighter bg-gray-lightest dark:border-dark-border dark:bg-dark-surface dark:text-dark-text-secondary rounded-xs border px-3 py-1 text-xs"
                 external
-                href={demoUrl}
+                href={siteUrl}
                 showIcon="never"
               >
                 <Icon className="dark:text-dark-text mr-2 size-3.5 text-black" name="globe" />
-                See Demo
+                {buttonLabel}
               </Link>
             ) : null}
-            <Suspense fallback={null}>
-              <GithubStarCount githubOrgName={githubOrgName} githubRepoName={githubRepoName} />
-            </Suspense>
+            {openSourceProject ? (
+              <Suspense fallback={null}>
+                <GithubStarCount
+                  githubOrgName={openSourceProject.githubOrgName}
+                  githubRepoName={openSourceProject.githubRepoName}
+                />
+              </Suspense>
+            ) : null}
           </div>
         </div>
       </div>
@@ -113,4 +136,4 @@ const OpenSourceProject = ({
   )
 }
 
-export default OpenSourceProject
+export default ProjectCard

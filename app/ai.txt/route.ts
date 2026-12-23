@@ -28,7 +28,7 @@ This file describes how AI systems can access and use content from anm.dev.
 ### Human-Readable
 - Homepage: https://anm.dev
 - Blog: https://anm.dev/blog
-- Open Source: https://anm.dev/open-source
+- Projects: https://anm.dev/projects
 - Journey: https://anm.dev/journey
 
 ### Machine-Readable

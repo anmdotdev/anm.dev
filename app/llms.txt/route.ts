@@ -35,7 +35,7 @@ Anmol Mahatpurkar is a software engineer based in Mumbai, India. He specializes 
 
 - [Home](https://anm.dev/): Personal homepage with introduction and featured projects
 - [Blog](https://anm.dev/blog): Technical articles on frontend engineering, TypeScript, React, and developer tools
-- [Open Source](https://anm.dev/open-source): Open source projects including CogoToast, and more
+- [Projects](https://anm.dev/projects): Projects including Sketchlands, CogoToast, and more
 - [Journey](https://anm.dev/journey): Professional career timeline from 2012 to present
 
 ## Blog Posts

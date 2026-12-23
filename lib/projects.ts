@@ -2,23 +2,40 @@ import type { StaticImageData } from 'next/image'
 import aashayDedhiaImage from 'public/images/aashay-dedhia.png'
 import anmdotdevImage from 'public/images/anmdotdev.png'
 import cogoToastImage from 'public/images/cogo-toast.png'
+import sketchlandsImage from 'public/images/sketchlands.jpg'
 
-export interface IOpenSourceProject {
-  demoUrl?: string
+interface BaseProject {
   description: string
-
-  githubOrgName: string
-  githubRepoName: string
-  githubStars?: number
   image: StaticImageData
-
   name: string
   tags: { label: string; color: string }[]
 }
 
-export const OPEN_SOURCE_LAST_UPDATED = '2026-03-18'
+export interface OpenSourceProject extends BaseProject {
+  demoUrl?: string
+  githubOrgName: string
+  githubRepoName: string
+}
 
-export const OPEN_SOURCE_PROJECTS: IOpenSourceProject[] = [
+/** A product with a public site but no public repository. */
+interface ProductProject extends BaseProject {
+  siteUrl: string
+}
+
+export type Project = OpenSourceProject | ProductProject
+
+export const PROJECTS_LAST_UPDATED = '2026-12-23'
+
+export const isOpenSourceProject = (project: Project): project is OpenSourceProject =>
+  'githubRepoName' in project
+
+export const getGithubUrl = ({
+  githubOrgName,
+  githubRepoName,
+}: Pick<OpenSourceProject, 'githubOrgName' | 'githubRepoName'>): string =>
+  `https://github.com/${githubOrgName}/${githubRepoName}`
+
+export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
   {
     image: cogoToastImage,
     name: 'CogoToast',
@@ -62,6 +79,21 @@ export const OPEN_SOURCE_PROJECTS: IOpenSourceProject[] = [
     githubOrgName: 'anmdotdev',
     githubRepoName: 'anmdotdev',
   },
+]
+
+/** Everything on the projects page, in display order. The homepage features open source only. */
+export const PROJECTS: Project[] = [
+  {
+    image: sketchlandsImage,
+    name: 'Sketchlands',
+    description: 'A cozy sketchbook city builder that brings your cities to life. Coming soon.',
+    siteUrl: 'https://sketchlands.com/',
+    tags: [
+      { label: 'Game', color: 'gray' },
+      { label: 'City Builder', color: 'gray' },
+    ],
+  },
+  ...OPEN_SOURCE_PROJECTS,
 ]
 
 const GITHUB_STARS_MAX_AGE_SECONDS = 86_400

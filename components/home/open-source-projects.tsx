@@ -1,5 +1,4 @@
-import OpenSourceProject from 'components/open-source/open-source-project'
-
+import ProjectCard from 'components/projects/project-card'
 import Link from 'components/ui/link'
 import { classnames } from 'lib/helpers'
 import { OPEN_SOURCE_PROJECTS } from 'lib/projects'
@@ -16,20 +15,20 @@ const OpenSourceProjects = ({ compactBottomSpacing = false }: OpenSourceProjects
       My Open Source Projects
     </h2>
 
-    <OpenSourceProject {...OPEN_SOURCE_PROJECTS[0]} cardClickable preloadImage showDemoButton />
+    <ProjectCard cardClickable preloadImage project={OPEN_SOURCE_PROJECTS[0]} showDemoButton />
 
     <div className="text-center">
       <Link
         analyticsProperties={{
           click_area: 'home_open_source',
-          destination_path: '/open-source',
+          destination_path: '/projects',
           link_category: 'section_cta',
           source_page: 'home',
         }}
         className="dark:text-dark-text-secondary dark:hover:text-dark-text mt-4 inline-block text-sm underline hover:text-black"
-        href="/open-source"
+        href="/projects"
       >
-        See all my open source projects...
+        See all my projects...
       </Link>
     </div>
   </section>

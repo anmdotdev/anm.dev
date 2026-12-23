@@ -81,8 +81,8 @@ const nextConfig: NextConfig = {
       permanent: true,
     },
     {
-      source: '/projects',
-      destination: '/open-source',
+      source: '/open-source',
+      destination: '/projects',
       permanent: true,
     },
     {

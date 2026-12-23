@@ -1,7 +1,7 @@
 import { getArticleModifiedTime, getBlogPosts } from 'lib/blog/posts'
 import { getIndexableTags, getTagSlug } from 'lib/blog/tags'
 import { JOURNEY_LAST_UPDATED } from 'lib/journey'
-import { OPEN_SOURCE_LAST_UPDATED } from 'lib/projects'
+import { PROJECTS_LAST_UPDATED } from 'lib/projects'
 import type { MetadataRoute } from 'next'
 
 export const revalidate = 300
@@ -23,13 +23,13 @@ const getLatestPublishedPostDate = (posts: ReturnType<typeof getBlogPosts>): Dat
 const sitemap = (): MetadataRoute.Sitemap => {
   const posts = getBlogPosts()
   const latestPublishedPostDate = getLatestPublishedPostDate(posts)
-  const openSourceLastModified = toUtcDate(OPEN_SOURCE_LAST_UPDATED)
+  const projectsLastModified = toUtcDate(PROJECTS_LAST_UPDATED)
   const journeyLastModified = toUtcDate(JOURNEY_LAST_UPDATED)
   const blogIndexLastModified =
-    latestPublishedPostDate ?? getLatestDate(openSourceLastModified, journeyLastModified)
+    latestPublishedPostDate ?? getLatestDate(projectsLastModified, journeyLastModified)
   const homeLastModified = getLatestDate(
     latestPublishedPostDate,
-    openSourceLastModified,
+    projectsLastModified,
     journeyLastModified,
   )
 
@@ -67,8 +67,8 @@ const sitemap = (): MetadataRoute.Sitemap => {
       priority: 1,
     },
     {
-      url: 'https://anm.dev/open-source',
-      lastModified: openSourceLastModified,
+      url: 'https://anm.dev/projects',
+      lastModified: projectsLastModified,
       changeFrequency: 'monthly',
       priority: 0.8,
     },
