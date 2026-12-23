@@ -1,3 +1,5 @@
+export const dynamic = 'force-static'
+
 export const GET = () => {
   const content = `# Security Policy — anm.dev
 

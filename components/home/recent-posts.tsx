@@ -1,8 +1,8 @@
 import NewsletterSignupCard from 'components/newsletter/signup-card'
 import Link from 'components/ui/link'
-import type { BlogPost } from 'lib/blog'
-import { formatDate, getArticleDateTime } from 'lib/blog'
-import { isNewsletterConfigured } from 'lib/newsletter'
+import { formatDate } from 'lib/blog/dates'
+import type { BlogPost } from 'lib/blog/posts'
+import { isNewsletterConfigured } from 'lib/newsletter/config'
 
 interface RecentPostsProps {
   posts: BlogPost[]
@@ -17,12 +17,12 @@ const RecentPosts = ({ posts }: RecentPostsProps) => {
 
   return (
     <section className="mx-auto w-full max-w-lg pt-2 pb-12 max-sm:px-6 sm:pb-10">
-      <h2 className="mb-6 font-semibold text-lg dark:text-dark-text">My Recent Blogs</h2>
+      <h2 className="dark:text-dark-text mb-6 text-lg font-semibold">My Recent Blogs</h2>
 
       <div className="space-y-5">
         {posts.map((post) => (
           <article
-            className="border-gray-lighter border-b pb-5 last:border-b-0 last:pb-0 dark:border-dark-border"
+            className="border-gray-lighter dark:border-dark-border border-b pb-5 last:border-b-0 last:pb-0"
             key={post.slug}
           >
             <Link
@@ -33,21 +33,20 @@ const RecentPosts = ({ posts }: RecentPostsProps) => {
                 post_slug: post.slug,
                 source_page: 'home',
               }}
-              className="group !flex !items-start !no-underline hover:!no-underline flex-col gap-1"
+              className="group !flex flex-col !items-start gap-1 !no-underline hover:!no-underline"
               href={`/blog/${post.slug}`}
               showIcon="never"
             >
-              <h3 className="font-semibold text-base text-black group-hover:underline dark:text-dark-text">
+              <h3 className="dark:text-dark-text text-base font-semibold text-black group-hover:underline">
                 {post.title}
               </h3>
               {post.summary ? (
-                <p className="text-gray-dark text-sm dark:text-dark-text-secondary">
+                <p className="text-gray-dark dark:text-dark-text-secondary text-sm">
                   {post.summary}
                 </p>
               ) : null}
-              <span className="text-gray text-xs dark:text-dark-text-muted">
-                <time dateTime={getArticleDateTime(post)}>{formatDate(post.date)}</time> ·{' '}
-                {post.readingTime}
+              <span className="text-gray dark:text-dark-text-muted text-xs">
+                <time dateTime={post.dateTime}>{formatDate(post.date)}</time> · {post.readingTime}
               </span>
             </Link>
           </article>
@@ -61,7 +60,7 @@ const RecentPosts = ({ posts }: RecentPostsProps) => {
           link_category: 'section_cta',
           source_page: 'home',
         }}
-        className="mt-6 inline-block text-sm underline hover:text-black dark:text-dark-text-secondary dark:hover:text-dark-text"
+        className="dark:text-dark-text-secondary dark:hover:text-dark-text mt-6 inline-block text-sm underline hover:text-black"
         href="/blog"
       >
         Read more posts...

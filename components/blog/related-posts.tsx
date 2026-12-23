@@ -1,6 +1,6 @@
 import Link from 'components/ui/link'
-import type { BlogPost } from 'lib/blog'
-import { formatDate } from 'lib/blog'
+import { formatDate } from 'lib/blog/dates'
+import type { BlogPost } from 'lib/blog/posts'
 
 interface RelatedPostsProps {
   posts: BlogPost[]
@@ -9,9 +9,9 @@ interface RelatedPostsProps {
 const RelatedPosts = ({ posts }: RelatedPostsProps) => (
   <aside
     aria-label="Related posts"
-    className="mt-12 border-gray-lighter border-t pt-8 text-left dark:border-dark-border"
+    className="border-gray-lighter dark:border-dark-border mt-12 border-t pt-8 text-left"
   >
-    <h2 className="mb-4 font-semibold text-black text-sm dark:text-dark-text">Related Posts</h2>
+    <h2 className="dark:text-dark-text mb-4 text-sm font-semibold text-black">Related Posts</h2>
     <ul className="space-y-3 text-left">
       {posts.map((post) => (
         <li className="text-left" key={post.slug}>
@@ -29,10 +29,10 @@ const RelatedPosts = ({ posts }: RelatedPostsProps) => (
             showIcon="never"
             style={{ alignItems: 'flex-start', textAlign: 'left', width: '100%' }}
           >
-            <span className="block w-full font-medium text-black dark:text-dark-text">
+            <span className="dark:text-dark-text block w-full font-medium text-black">
               {post.title}
             </span>
-            <span className="block w-full text-gray text-xs dark:text-dark-text-muted">
+            <span className="text-gray dark:text-dark-text-muted block w-full text-xs">
               {formatDate(post.date)} · {post.readingTime}
             </span>
           </Link>

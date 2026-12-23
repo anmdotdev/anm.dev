@@ -1,5 +1,5 @@
 import Link from 'components/ui/link'
-import type { BlogPost } from 'lib/blog'
+import type { BlogPost } from 'lib/blog/posts'
 
 interface SeriesNavigationProps {
   currentSlug: string
@@ -20,9 +20,9 @@ const SeriesNavigation = ({ currentSlug, posts }: SeriesNavigationProps) => {
   return (
     <aside
       aria-label="Next in this series"
-      className="mt-12 border-gray-lighter border-t pt-8 dark:border-dark-border"
+      className="border-gray-lighter dark:border-dark-border mt-12 border-t pt-8"
     >
-      <p className="text-[0.9375rem] text-black leading-[1.75] dark:text-dark-text">
+      <p className="dark:text-dark-text text-[0.9375rem] leading-[1.75] text-black">
         <span>Next in this series:</span>{' '}
         <Link
           analyticsProperties={{
@@ -33,7 +33,7 @@ const SeriesNavigation = ({ currentSlug, posts }: SeriesNavigationProps) => {
             post_slug: nextPost.slug,
             post_tags: nextPost.tags.join(','),
           }}
-          className="font-medium text-link dark:text-dark-link"
+          className="text-link dark:text-dark-link font-medium"
           href={`/blog/${nextPost.slug}`}
           showIcon="never"
         >

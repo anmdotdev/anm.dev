@@ -1,10 +1,10 @@
 import Chips from 'components/ui/chips'
 import GithubStarCount from 'components/ui/github-star-count'
+import Icon from 'components/ui/icon'
 import Link from 'components/ui/link'
 import { classnames } from 'lib/helpers'
 import type { IOpenSourceProject } from 'lib/projects'
 import Image from 'next/image'
-import globeIcon from 'public/icons/globe.svg'
 import { Suspense } from 'react'
 
 const OpenSourceProject = ({
@@ -19,12 +19,12 @@ const OpenSourceProject = ({
   headingLevel = 'h3',
   cardClickable = false,
   showDemoButton = false,
-  priority = false,
+  preloadImage = false,
 }: IOpenSourceProject & {
   cardClickable?: boolean
   className?: string
   headingLevel?: 'h2' | 'h3'
-  priority?: boolean
+  preloadImage?: boolean
   showDemoButton?: boolean
 }) => {
   const HeadingTag = headingLevel
@@ -52,7 +52,7 @@ const OpenSourceProject = ({
             source_page: 'open_source',
           }}
           aria-label={cardLinkLabel}
-          className="absolute inset-0 z-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-black focus-visible:outline-offset-2 dark:focus-visible:outline-dark-text"
+          className="dark:focus-visible:outline-dark-text absolute inset-0 z-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
           external
           href={cardLinkUrl}
           showIcon="never"
@@ -70,16 +70,17 @@ const OpenSourceProject = ({
         <div className="flex-1">
           <Image
             alt={name}
+            fetchPriority={preloadImage ? 'high' : undefined}
             height={250}
-            priority={priority}
+            preload={preloadImage}
             sizes="(max-width: 768px) calc(100vw - 3rem), 352px"
             src={image}
             width={400}
           />
         </div>
         <div className="flex-1 py-4">
-          <HeadingTag className="mb-3 font-semibold text-lg dark:text-dark-text">{name}</HeadingTag>
-          <p className="mb-4 text-gray-dark text-sm dark:text-dark-text-secondary">{description}</p>
+          <HeadingTag className="dark:text-dark-text mb-3 text-lg font-semibold">{name}</HeadingTag>
+          <p className="text-gray-dark dark:text-dark-text-secondary mb-4 text-sm">{description}</p>
           <Chips chips={tags} className="mb-4 text-sm" />
           <div className="pointer-events-auto relative z-20 mt-2 flex flex-wrap gap-3 max-md:justify-center">
             {showDemoButton && demoUrl ? (
@@ -93,12 +94,12 @@ const OpenSourceProject = ({
                   repo_name: githubRepoName,
                   source_page: 'open_source',
                 }}
-                className="rounded-xs border border-gray-lighter bg-gray-lightest px-3 py-1 text-xs dark:border-dark-border dark:bg-dark-surface dark:text-dark-text-secondary"
+                className="border-gray-lighter bg-gray-lightest dark:border-dark-border dark:bg-dark-surface dark:text-dark-text-secondary rounded-xs border px-3 py-1 text-xs"
                 external
                 href={demoUrl}
                 showIcon="never"
               >
-                <Image alt="" className="mr-2 dark:invert" height={14} src={globeIcon} width={14} />
+                <Icon className="dark:text-dark-text mr-2 size-3.5 text-black" name="globe" />
                 See Demo
               </Link>
             ) : null}

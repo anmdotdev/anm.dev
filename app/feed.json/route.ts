@@ -1,4 +1,5 @@
-import { getBlogPosts } from 'lib/blog'
+import { mdxToFeedHtml } from 'lib/blog/feed-html'
+import { getBlogPosts } from 'lib/blog/posts'
 
 export const revalidate = 300
 
@@ -25,7 +26,7 @@ export const GET = () => {
       id: `https://anm.dev/blog/${post.slug}`,
       url: `https://anm.dev/blog/${post.slug}`,
       title: post.title,
-      content_html: post.feedHtml,
+      content_html: mdxToFeedHtml(post.content),
       content_text: post.plainText,
       summary: post.summary,
       date_published: new Date(post.dateTime).toISOString(),

@@ -4,15 +4,17 @@ import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import { cache } from 'react'
 
-export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const
-export const DEFAULT_OG_ALT = 'Anmol Mahatpurkar Open Graph image'
+import { OG_IMAGE_SIZE } from './og-image-size'
+
+export { OG_IMAGE_SIZE } from './og-image-size'
+
 export const BLOG_OG_ALT = 'Anmol Mahatpurkar blog post Open Graph image'
 
 const AUTHOR_NAME = 'Anmol Mahatpurkar'
 const SITE_LABEL = 'anm.dev'
 const MAX_TITLE_LINES = 5
 const TITLE_FONT_SIZES = [46, 44, 42, 40, 38, 36, 34] as const
-const WHITESPACE_REGEX = /\s+/
+const WHITESPACE_REGEX = /\s+/u
 
 const readPublicAsset = cache(
   async (relativePath: string): Promise<Buffer> =>

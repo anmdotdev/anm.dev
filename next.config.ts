@@ -1,7 +1,8 @@
 import type { NextConfig } from 'next'
 
 const DEFAULT_POSTHOG_PROXY_PATH = '/ingest'
-const TRAILING_SLASH_REGEX = /\/+$/
+const IS_VERCEL_PREVIEW = process.env.VERCEL_ENV === 'preview'
+const TRAILING_SLASH_REGEX = /\/+$/u
 
 const normalizeHost = (value?: string): string | null => {
   const trimmed = value?.trim()
@@ -27,7 +28,7 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self'",
-      "connect-src 'self' https://api.github.com",
+      "connect-src 'self'",
       "worker-src 'self' blob:",
       "frame-ancestors 'none'",
       "base-uri 'self'",
@@ -36,24 +37,43 @@ const securityHeaders = [
   },
 ]
 
+/**
+ * Content negotiation: agents that ask for markdown (or plain text, but not HTML)
+ * get the raw post. As rewrites these run in the router, whereas a proxy would
+ * run a function in front of every single request.
+ */
+const markdownRewrites = [
+  { has: [{ key: 'accept', type: 'header' as const, value: '.*text/markdown.*' }] },
+  {
+    has: [{ key: 'accept', type: 'header' as const, value: '.*text/plain.*' }],
+    missing: [{ key: 'accept', type: 'header' as const, value: '.*text/html.*' }],
+  },
+].map((conditions) => ({
+  ...conditions,
+  destination: '/api/blog/:slug/raw',
+  source: '/blog/:slug',
+}))
+
 const nextConfig: NextConfig = {
+  images: { formats: ['image/avif', 'image/webp'] },
+  poweredByHeader: false,
   productionBrowserSourceMaps: true,
   trailingSlash: false,
   headers: async () => [
     {
       source: '/(.*)',
-      headers: securityHeaders,
+      headers: IS_VERCEL_PREVIEW
+        ? [...securityHeaders, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }]
+        : securityHeaders,
     },
   ],
-  rewrites: async () =>
-    posthogHost
-      ? [
-          {
-            source: `${posthogProxyPath}/:path*`,
-            destination: `${posthogHost}/:path*`,
-          },
-        ]
+  rewrites: async () => ({
+    afterFiles: posthogHost
+      ? [{ destination: `${posthogHost}/:path*`, source: `${posthogProxyPath}/:path*` }]
       : [],
+    beforeFiles: markdownRewrites,
+    fallback: [],
+  }),
   redirects: async () => [
     {
       source: '/about',

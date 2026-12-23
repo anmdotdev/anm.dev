@@ -8,7 +8,7 @@ type LogAttributeValue = LogAttributePrimitive | LogAttributePrimitive[] | null 
 
 type LogAttributes = Record<string, LogAttributeValue>
 
-type BackendLogLevel = 'DEBUG' | 'ERROR' | 'INFO' | 'WARN'
+export type BackendLogLevel = 'DEBUG' | 'ERROR' | 'INFO' | 'WARN'
 
 interface PostHogLogsConfig {
   serviceName: string
@@ -56,7 +56,7 @@ const normalizeLogAttributes = (
   const nextAttributes: Record<string, LogAttributePrimitive | LogAttributePrimitive[]> = {}
 
   for (const [key, value] of Object.entries(attributes)) {
-    if (value == null) {
+    if (value === null || value === undefined) {
       continue
     }
 
@@ -176,18 +176,16 @@ export const initializePostHogLogs = (): void => {
 
   loggerProvider = new LoggerProvider({
     processors: [
-      new BatchLogRecordProcessor(
-        new OTLPLogExporter({
+      new BatchLogRecordProcessor({
+        exporter: new OTLPLogExporter({
           headers: {
             Authorization: `Bearer ${config.token}`,
             'Content-Type': 'application/json',
           },
           url: config.url,
         }),
-        {
-          scheduledDelayMillis: LOGS_EXPORT_DELAY_MS,
-        },
-      ),
+        scheduledDelayMillis: LOGS_EXPORT_DELAY_MS,
+      }),
     ],
     resource: resourceFromAttributes({
       'deployment.environment': getDeploymentEnvironment(),

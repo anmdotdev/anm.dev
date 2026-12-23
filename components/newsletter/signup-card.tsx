@@ -3,9 +3,14 @@
 import { captureAnalyticsEvent, getPageCategoryFromSource } from 'lib/analytics/client'
 import { ANALYTICS_EVENTS } from 'lib/analytics/events'
 import { classnames } from 'lib/helpers'
-import { useEffect, useRef, useState } from 'react'
+import { useFirstView } from 'lib/hooks/use-first-view'
+import { useRef, useState } from 'react'
 
 import NewsletterSignupForm from './signup-form'
+
+/** Share of the card that has to be visible before it counts as seen. */
+const VIEW_THRESHOLD = 0.4
+const NON_ALPHANUMERIC_REGEX = /[^a-z0-9]+/giu
 
 interface NewsletterSignupCardProps {
   buttonLabel?: string
@@ -20,7 +25,7 @@ interface NewsletterSignupCardProps {
 const SuccessIcon = () => (
   <span
     aria-hidden="true"
-    className="inline-flex size-10 items-center justify-center rounded-full border border-success/30 bg-white text-success-darker"
+    className="border-success/30 text-success-darker inline-flex size-10 items-center justify-center rounded-full border bg-white"
   >
     <svg aria-hidden="true" className="size-5" fill="none" viewBox="0 0 16 16">
       <path
@@ -51,15 +56,15 @@ const SignupSuccessState = ({ className, id, submittedEmail }: SignupSuccessStat
     <div className="flex items-start gap-3">
       <SuccessIcon />
       <div className="min-w-0">
-        <p className="font-semibold text-base text-success-darker">Thanks for subscribing</p>
-        <p className="mt-2 text-sm text-success-darker">
+        <p className="text-success-darker text-base font-semibold">Thanks for subscribing</p>
+        <p className="text-success-darker mt-2 text-sm">
           Check your inbox for a confirmation email at{' '}
           <span className="font-medium" data-ph-mask-text="true">
             {submittedEmail}
           </span>
           .
         </p>
-        <p className="mt-2 text-sm text-success-darker">
+        <p className="text-success-darker mt-2 text-sm">
           You&apos;ll start getting new post updates after you confirm it.
         </p>
       </div>
@@ -99,11 +104,11 @@ const SignupIdleState = ({
   >
     <div className="flex flex-wrap items-start gap-4 sm:gap-6">
       <div className="min-w-0 flex-1 basis-72">
-        <p className="mb-1.5 font-semibold text-[11px] text-purple uppercase tracking-[0.16em] dark:text-purple-light">
+        <p className="text-purple dark:text-purple-light mb-1.5 text-[11px] font-semibold tracking-[0.16em] uppercase">
           Newsletter
         </p>
-        <h2 className="font-semibold text-black text-sm dark:text-dark-text">{title}</h2>
-        <p className="mt-1 text-gray-dark text-xs dark:text-dark-text-secondary">{description}</p>
+        <h2 className="dark:text-dark-text text-sm font-semibold text-black">{title}</h2>
+        <p className="text-gray-dark dark:text-dark-text-secondary mt-1 text-xs">{description}</p>
       </div>
       <div className="min-w-[16rem] flex-1 basis-80">
         <NewsletterSignupForm
@@ -113,7 +118,7 @@ const SignupIdleState = ({
           onSuccess={onSuccess}
           source={source}
         />
-        <p className="mt-2 text-[11px] text-gray dark:text-dark-text-muted">
+        <p className="text-gray dark:text-dark-text-muted mt-2 text-[11px]">
           No spam. Double opt-in. One email per post.
         </p>
       </div>
@@ -130,40 +135,21 @@ const NewsletterSignupCard = ({
   source,
   title,
 }: NewsletterSignupCardProps) => {
-  const inputId = `newsletter-email-${source.replace(/[^a-z0-9]+/gi, '-')}`
+  const inputId = `newsletter-email-${source.replace(NON_ALPHANUMERIC_REGEX, '-')}`
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null)
   const cardRef = useRef<HTMLDivElement | null>(null)
-  const hasCapturedViewRef = useRef(false)
 
-  useEffect(() => {
-    const cardElement = cardRef.current
-    if (!(cardElement && !hasCapturedViewRef.current)) {
-      return
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const [entry] = entries
-        if (!(entry?.isIntersecting && !hasCapturedViewRef.current)) {
-          return
-        }
-
-        hasCapturedViewRef.current = true
-        captureAnalyticsEvent(ANALYTICS_EVENTS.newsletterCtaViewed, {
-          cta_source: source,
-          cta_title: title,
-          is_enabled: enabled,
-          page_category: getPageCategoryFromSource(source),
-        })
-        observer.disconnect()
-      },
-      { threshold: 0.4 },
-    )
-
-    observer.observe(cardElement)
-
-    return () => observer.disconnect()
-  }, [enabled, source, title])
+  useFirstView(
+    cardRef,
+    () =>
+      captureAnalyticsEvent(ANALYTICS_EVENTS.newsletterCtaViewed, {
+        cta_source: source,
+        cta_title: title,
+        is_enabled: enabled,
+        page_category: getPageCategoryFromSource(source),
+      }),
+    { threshold: VIEW_THRESHOLD },
+  )
 
   if (submittedEmail) {
     return (

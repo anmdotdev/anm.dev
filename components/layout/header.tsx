@@ -5,8 +5,8 @@ const siteName = 'anmdotdev'
 
 const navLinks = [
   { link: '/open-source', shortText: 'OSS', text: 'Open Source' },
-  { link: '/journey', text: 'Journey' },
-  { link: '/blog', text: 'Blog' },
+  { link: '/journey', shortText: 'Journey', text: 'Journey' },
+  { link: '/blog', shortText: 'Blog', text: 'Blog' },
 ]
 
 const Header = () => (
@@ -18,7 +18,7 @@ const Header = () => (
         link_category: 'brand',
         source_page: 'global',
       }}
-      className="shrink-0 font-semibold text-black text-lg dark:text-dark-text"
+      className="dark:text-dark-text shrink-0 text-lg font-semibold text-black"
       href="/"
     >
       {siteName}
@@ -38,17 +38,17 @@ const Header = () => (
               link_category: 'primary_navigation',
               source_page: 'global',
             }}
-            className="whitespace-nowrap text-black text-sm hover:underline dark:text-dark-text"
+            className="dark:text-dark-text text-sm whitespace-nowrap text-black hover:underline"
             href={link}
             showIcon="never"
           >
-            {shortText ? (
+            {shortText === text ? (
+              text
+            ) : (
               <>
                 <span className="sm:hidden">{shortText}</span>
                 <span className="hidden sm:inline">{text}</span>
               </>
-            ) : (
-              text
             )}
           </Link>
         </span>

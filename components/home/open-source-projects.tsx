@@ -12,11 +12,11 @@ const OpenSourceProjects = ({ compactBottomSpacing = false }: OpenSourceProjects
   <section
     className={classnames('mx-auto w-full max-w-3xl pt-4', compactBottomSpacing ? 'pb-8' : 'pb-16')}
   >
-    <h2 className="mx-auto mb-8 w-full max-w-lg font-semibold text-lg max-md:px-6 dark:text-dark-text">
+    <h2 className="dark:text-dark-text mx-auto mb-8 w-full max-w-lg text-lg font-semibold max-md:px-6">
       My Open Source Projects
     </h2>
 
-    <OpenSourceProject {...OPEN_SOURCE_PROJECTS[0]} cardClickable priority showDemoButton />
+    <OpenSourceProject {...OPEN_SOURCE_PROJECTS[0]} cardClickable preloadImage showDemoButton />
 
     <div className="text-center">
       <Link
@@ -26,7 +26,7 @@ const OpenSourceProjects = ({ compactBottomSpacing = false }: OpenSourceProjects
           link_category: 'section_cta',
           source_page: 'home',
         }}
-        className="mt-4 inline-block text-sm underline hover:text-black dark:text-dark-text-secondary dark:hover:text-dark-text"
+        className="dark:text-dark-text-secondary dark:hover:text-dark-text mt-4 inline-block text-sm underline hover:text-black"
         href="/open-source"
       >
         See all my open source projects...

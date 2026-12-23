@@ -35,7 +35,7 @@ const SUCCESS_STATES = new Set(['confirmed', 'already-confirmed'])
 const SuccessIcon = () => (
   <span
     aria-hidden="true"
-    className="inline-flex size-8 items-center justify-center rounded-full border border-success/30 bg-white text-success-darker"
+    className="border-success/30 text-success-darker inline-flex size-8 items-center justify-center rounded-full border bg-white"
   >
     <svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 16 16">
       <path
@@ -70,17 +70,17 @@ const NewsletterBlogSection = ({ enabled }: NewsletterBlogSectionProps) => {
   if (status && statusCopy && SUCCESS_STATES.has(status)) {
     return (
       <section
-        className="rounded-2xl border border-success/40 bg-success/10 p-5 shadow-sm sm:p-8"
+        className="border-success/40 bg-success/10 rounded-2xl border p-5 shadow-sm sm:p-8"
         id="newsletter"
       >
-        <div className="mb-3 flex items-center gap-3 font-semibold text-[11px] text-success-darker uppercase tracking-[0.16em] dark:text-success-light">
+        <div className="text-success-darker dark:text-success-light mb-3 flex items-center gap-3 text-[11px] font-semibold tracking-[0.16em] uppercase">
           <SuccessIcon />
           <span>Subscription Confirmed</span>
         </div>
-        <h2 className="font-semibold text-2xl text-black dark:text-dark-text">
+        <h2 className="dark:text-dark-text text-2xl font-semibold text-black">
           {statusCopy.title}
         </h2>
-        <p className="mt-2 text-base text-gray-dark dark:text-dark-text-secondary">
+        <p className="text-gray-dark dark:text-dark-text-secondary mt-2 text-base">
           {statusCopy.message}
         </p>
       </section>
@@ -90,7 +90,7 @@ const NewsletterBlogSection = ({ enabled }: NewsletterBlogSectionProps) => {
   return (
     <div className="space-y-4" id="newsletter">
       {statusCopy ? (
-        <div className="rounded-xl border border-gray-lighter bg-white px-4 py-3 text-black text-sm dark:border-dark-border dark:bg-dark-surface dark:text-dark-text">
+        <div className="border-gray-lighter dark:border-dark-border dark:bg-dark-surface dark:text-dark-text rounded-xl border bg-white px-4 py-3 text-sm text-black">
           {statusCopy.message}
         </div>
       ) : null}

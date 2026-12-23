@@ -7,7 +7,13 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["!next-env.d.ts"]
+    "includes": [
+      "!next-env.d.ts",
+      "!**/*.md",
+      "!**/*.mdx",
+      "!.github",
+      "!content"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -19,7 +25,14 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true
+      "preset": "recommended",
+      "style": {
+        "useNamedCaptureGroup": "off",
+        "useDomQuerySelector": "off"
+      },
+      "suspicious": {
+        "noLeakedRender": "off"
+      }
     }
   },
   "javascript": {
@@ -45,5 +58,33 @@
     "ultracite/biome/core",
     "ultracite/biome/react",
     "ultracite/biome/next"
+  ],
+  "overrides": [
+    {
+      "includes": ["**/*.css"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDescendingSpecificity": "off"
+          },
+          "suspicious": {
+            "useBaseline": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["app/icon.svg", "public/icons.svg"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noSvgWithoutTitle": "off"
+          },
+          "suspicious": {
+            "useBaseline": "off"
+          }
+        }
+      }
+    }
   ]
 }

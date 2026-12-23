@@ -1,90 +1,49 @@
-import { emitBackendLog, flushPostHogLogs } from 'lib/analytics/logs'
-import {
-  getNewsletterAdminAuthorizationHeader,
-  queueNewsletterCampaignForPost,
-  runNewsletterPublishJob,
-} from 'lib/newsletter'
-import type { NextRequest } from 'next/server'
-import { after } from 'next/server'
+import { getTrimmedString, readJsonObject } from 'lib/api/json-body'
+import { createRequestTracker, getErrorMessage } from 'lib/api/request-tracker'
+import { queueNewsletterCampaignForPost, runNewsletterPublishJob } from 'lib/newsletter/campaigns'
+import { getNewsletterAdminAuthorizationHeader } from 'lib/newsletter/config'
+import { toPublishLogAttributes } from 'lib/newsletter/publish-log'
 
-interface PublishRequestBody {
-  slug?: string
-}
-
-export const POST = async (request: NextRequest) => {
-  const startedAt = Date.now()
-
-  after(async () => {
-    await flushPostHogLogs()
+export const POST = async (request: Request) => {
+  const tracker = createRequestTracker(request, {
+    eventName: 'newsletter.publish.internal.request.completed',
   })
 
   try {
     if (request.headers.get('authorization') !== getNewsletterAdminAuthorizationHeader()) {
-      emitBackendLog({
-        attributes: {
-          duration_ms: Date.now() - startedAt,
-          http_method: request.method,
-          http_route: request.nextUrl.pathname,
-          http_status_code: 401,
-          outcome: 'unauthorized',
-        },
-        body: 'Internal newsletter publish request was rejected as unauthorized',
-        eventName: 'newsletter.publish.internal.request.completed',
-        level: 'WARN',
+      tracker.logCompletion({
+        message: 'Internal newsletter publish request was rejected as unauthorized',
+        outcome: 'unauthorized',
+        status: 401,
       })
       return Response.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const body = (await request.json().catch(() => null)) as PublishRequestBody | null
-    const slug = body?.slug?.trim()
-
+    const body = await readJsonObject(request)
+    const slug = getTrimmedString(body?.slug)
     const queuedCampaign = slug ? await queueNewsletterCampaignForPost(slug) : false
     const result = await runNewsletterPublishJob()
 
-    emitBackendLog({
+    tracker.logCompletion({
       attributes: {
-        duration_ms: Date.now() - startedAt,
-        http_method: request.method,
-        http_route: request.nextUrl.pathname,
-        http_status_code: 200,
-        newsletter_campaigns_created: result.createdCampaigns,
-        newsletter_campaigns_failed: result.failedCampaigns,
-        newsletter_campaigns_sent: result.sentCampaigns,
-        newsletter_posts_skipped: result.skippedPosts,
-        newsletter_total_published_posts: result.totalPublishedPosts,
-        outcome: 'success',
+        ...toPublishLogAttributes(result),
         queued_campaign: queuedCampaign,
-        queued_slug: slug,
+        queued_slug: slug || undefined,
       },
-      body: 'Internal newsletter publish request completed successfully',
-      eventName: 'newsletter.publish.internal.request.completed',
+      message: 'Internal newsletter publish request completed successfully',
+      outcome: 'success',
+      status: 200,
     })
-
-    return Response.json(
-      {
-        queuedCampaign,
-        ...result,
-      },
-      { status: 200 },
-    )
+    return Response.json({ queuedCampaign, ...result })
   } catch (error) {
-    emitBackendLog({
-      attributes: {
-        duration_ms: Date.now() - startedAt,
-        error_message: error instanceof Error ? error.message : 'publish_failed',
-        http_method: request.method,
-        http_route: request.nextUrl.pathname,
-        http_status_code: 500,
-        outcome: 'error',
-      },
-      body: 'Internal newsletter publish request failed',
-      eventName: 'newsletter.publish.internal.request.completed',
-      level: 'ERROR',
+    tracker.logCompletion({
+      attributes: { error_message: getErrorMessage(error, 'publish_failed') },
+      message: 'Internal newsletter publish request failed',
+      outcome: 'error',
+      status: 500,
     })
     return Response.json(
-      {
-        error: error instanceof Error ? error.message : 'Unable to trigger newsletter publish.',
-      },
+      { error: getErrorMessage(error, 'Unable to trigger newsletter publish.') },
       { status: 500 },
     )
   }

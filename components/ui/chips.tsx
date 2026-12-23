@@ -5,13 +5,11 @@ interface IChipProps {
   color?: string
 }
 
-export const Chip = ({ children }: IChipProps) => {
-  return (
-    <span className="rounded border border-gray-lighter bg-gray-lightest p-1 text-gray-darker text-xs dark:border-dark-border dark:bg-dark-surface dark:text-dark-text-secondary">
-      {children}
-    </span>
-  )
-}
+export const Chip = ({ children }: IChipProps) => (
+  <span className="border-gray-lighter bg-gray-lightest text-gray-darker dark:border-dark-border dark:bg-dark-surface dark:text-dark-text-secondary rounded border p-1 text-xs">
+    {children}
+  </span>
+)
 
 interface IChipsProps {
   chips: {

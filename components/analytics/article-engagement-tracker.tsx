@@ -1,150 +1,91 @@
 'use client'
 
+import type { AnalyticsProperties } from 'lib/analytics/client'
 import {
   captureAnalyticsEvent,
   getArticleAnalyticsContext,
   getReferrerAnalyticsContext,
 } from 'lib/analytics/client'
 import { ANALYTICS_EVENTS } from 'lib/analytics/events'
-import { useEffect, useRef } from 'react'
+import { subscribeToArticleProgress } from 'lib/article-progress'
+import { useEffect } from 'react'
 
-const ENGAGED_TIME_MILESTONES_SECONDS = [30, 60, 120] as const
-const SCROLL_DEPTH_MILESTONES = [25, 50, 75, 90] as const
+const ENGAGED_TIME_MILESTONES_SECONDS = [30, 60, 120]
+const SCROLL_DEPTH_MILESTONES = [25, 50, 75, 90]
 const COMPLETION_MIN_ENGAGED_SECONDS = 30
 const COMPLETION_MIN_SCROLL_DEPTH = 90
 const TICK_INTERVAL_MS = 1000
 
-const ArticleEngagementTracker = () => {
-  const engagedSecondsRef = useRef(0)
-  const hasCapturedViewRef = useRef(false)
-  const lastTickStartedAtRef = useRef<number | null>(null)
-  const sentEngagedMilestonesRef = useRef(new Set<number>())
-  const sentScrollMilestonesRef = useRef(new Set<number>())
-  const sentCompletionRef = useRef(false)
+/** Reports each milestone once, in order, as the value climbs past it. */
+const createMilestoneTracker = (
+  milestones: readonly number[],
+  onReached: (milestone: number) => void,
+) => {
+  const remaining = [...milestones]
 
+  return (value: number) => {
+    while (remaining.length > 0 && value >= remaining[0]) {
+      onReached(remaining[0])
+      remaining.shift()
+    }
+  }
+}
+
+/** Starts tracking the article on the page and returns a function that stops it. */
+const trackArticleEngagement = (article: HTMLElement): (() => void) => {
+  let engagedSeconds = 0
+  let scrollDepth = 0
+  let isCompleted = false
+
+  const capture = (eventName: string, properties: AnalyticsProperties) =>
+    captureAnalyticsEvent(eventName, { ...getArticleAnalyticsContext(article), ...properties })
+
+  const reachEngagedTime = createMilestoneTracker(ENGAGED_TIME_MILESTONES_SECONDS, (milestone) =>
+    capture(ANALYTICS_EVENTS.blogEngagedTimeReached, { engaged_seconds: milestone }),
+  )
+  const reachScrollDepth = createMilestoneTracker(SCROLL_DEPTH_MILESTONES, (milestone) =>
+    capture(ANALYTICS_EVENTS.blogScrollDepthReached, { scroll_depth_percent: milestone }),
+  )
+
+  const updateCompletion = () => {
+    const hasFinishedReading =
+      scrollDepth >= COMPLETION_MIN_SCROLL_DEPTH && engagedSeconds >= COMPLETION_MIN_ENGAGED_SECONDS
+
+    if (hasFinishedReading && !isCompleted) {
+      isCompleted = true
+      capture(ANALYTICS_EVENTS.blogArticleCompleted, {
+        engaged_seconds: engagedSeconds,
+        scroll_depth_percent: Math.round(scrollDepth),
+      })
+    }
+  }
+
+  capture(ANALYTICS_EVENTS.blogArticleViewed, getReferrerAnalyticsContext())
+
+  const intervalId = window.setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      engagedSeconds += TICK_INTERVAL_MS / 1000
+      reachEngagedTime(engagedSeconds)
+      updateCompletion()
+    }
+  }, TICK_INTERVAL_MS)
+
+  const unsubscribe = subscribeToArticleProgress((percent) => {
+    scrollDepth = percent
+    reachScrollDepth(percent)
+    updateCompletion()
+  })
+
+  return () => {
+    window.clearInterval(intervalId)
+    unsubscribe()
+  }
+}
+
+const ArticleEngagementTracker = () => {
   useEffect(() => {
     const article = document.querySelector('article')
-    if (article instanceof HTMLElement && !hasCapturedViewRef.current) {
-      hasCapturedViewRef.current = true
-      captureAnalyticsEvent(ANALYTICS_EVENTS.blogArticleViewed, {
-        ...getArticleAnalyticsContext(article),
-        ...getReferrerAnalyticsContext(),
-      })
-    }
-
-    const updateCompletion = () => {
-      if (sentCompletionRef.current) {
-        return
-      }
-
-      const article = document.querySelector('article')
-      if (!(article instanceof HTMLElement)) {
-        return
-      }
-
-      const progressValue = Number.parseInt(
-        document.querySelector('[aria-label="Reading progress"]')?.getAttribute('aria-valuenow') ??
-          '0',
-        10,
-      )
-
-      if (
-        progressValue < COMPLETION_MIN_SCROLL_DEPTH ||
-        engagedSecondsRef.current < COMPLETION_MIN_ENGAGED_SECONDS
-      ) {
-        return
-      }
-
-      sentCompletionRef.current = true
-      captureAnalyticsEvent(ANALYTICS_EVENTS.blogArticleCompleted, {
-        ...getArticleAnalyticsContext(article),
-        engaged_seconds: engagedSecondsRef.current,
-        scroll_depth_percent: progressValue,
-      })
-    }
-
-    const trackEngagedTime = () => {
-      if (document.visibilityState !== 'visible') {
-        lastTickStartedAtRef.current = null
-        return
-      }
-
-      if (lastTickStartedAtRef.current === null) {
-        lastTickStartedAtRef.current = Date.now()
-        return
-      }
-
-      const now = Date.now()
-      const elapsedSeconds = Math.floor((now - lastTickStartedAtRef.current) / 1000)
-      if (elapsedSeconds < 1) {
-        return
-      }
-
-      engagedSecondsRef.current += elapsedSeconds
-      lastTickStartedAtRef.current = now
-
-      const article = document.querySelector('article')
-      if (!(article instanceof HTMLElement)) {
-        return
-      }
-
-      for (const milestone of ENGAGED_TIME_MILESTONES_SECONDS) {
-        if (
-          engagedSecondsRef.current >= milestone &&
-          !sentEngagedMilestonesRef.current.has(milestone)
-        ) {
-          sentEngagedMilestonesRef.current.add(milestone)
-          captureAnalyticsEvent(ANALYTICS_EVENTS.blogEngagedTimeReached, {
-            ...getArticleAnalyticsContext(article),
-            engaged_seconds: milestone,
-          })
-        }
-      }
-
-      updateCompletion()
-    }
-
-    const trackScrollDepth = () => {
-      const article = document.querySelector('article')
-      if (!(article instanceof HTMLElement)) {
-        return
-      }
-
-      const rect = article.getBoundingClientRect()
-      const articleTop = rect.top + window.scrollY
-      const articleHeight = article.offsetHeight
-      const viewportHeight = window.innerHeight
-      const denominator = Math.max(articleHeight - viewportHeight, 1)
-      const currentScroll = Math.min(
-        Math.max(((window.scrollY - articleTop) / denominator) * 100, 0),
-        100,
-      )
-
-      for (const milestone of SCROLL_DEPTH_MILESTONES) {
-        if (currentScroll >= milestone && !sentScrollMilestonesRef.current.has(milestone)) {
-          sentScrollMilestonesRef.current.add(milestone)
-          captureAnalyticsEvent(ANALYTICS_EVENTS.blogScrollDepthReached, {
-            ...getArticleAnalyticsContext(article),
-            scroll_depth_percent: milestone,
-          })
-        }
-      }
-
-      updateCompletion()
-    }
-
-    const intervalId = window.setInterval(trackEngagedTime, TICK_INTERVAL_MS)
-    window.addEventListener('scroll', trackScrollDepth, { passive: true })
-    document.addEventListener('visibilitychange', trackEngagedTime)
-
-    trackScrollDepth()
-    trackEngagedTime()
-
-    return () => {
-      window.clearInterval(intervalId)
-      window.removeEventListener('scroll', trackScrollDepth)
-      document.removeEventListener('visibilitychange', trackEngagedTime)
-    }
+    return article ? trackArticleEngagement(article) : undefined
   }, [])
 
   return null

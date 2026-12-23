@@ -1,12 +1,10 @@
 'use client'
 
-import { ensureAnalyticsInitialized } from 'lib/analytics/browser-init'
+import { startAnalytics } from 'lib/analytics/client'
 import { useEffect } from 'react'
 
 const PostHogBootstrap = () => {
-  useEffect(() => {
-    ensureAnalyticsInitialized()
-  }, [])
+  useEffect(startAnalytics, [])
 
   return null
 }

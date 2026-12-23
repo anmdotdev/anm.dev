@@ -3,7 +3,7 @@ import { PostHog } from 'posthog-node'
 
 const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY
 const posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST
-const POSTHOG_COOKIE_REGEX = /ph_phc_.*?_posthog=([^;]+)/
+const POSTHOG_COOKIE_REGEX = /ph_phc_.*?_posthog=([^;]+)/u
 
 let posthogServerClient: PostHog | null = null
 
@@ -25,7 +25,7 @@ const withDefaults = (properties?: AnalyticsProperties): Record<string, Analytic
   }
 
   for (const [key, value] of Object.entries(properties)) {
-    if (value == null) {
+    if (value === null || value === undefined) {
       continue
     }
 
@@ -157,9 +157,8 @@ export const captureServerAnalyticsException = async (input: {
     return
   }
 
-  await client.captureExceptionImmediate(
-    input.error,
-    input.distinctId,
-    withDefaults(input.properties),
-  )
+  await client.captureExceptionImmediate(input.error, {
+    distinctId: input.distinctId,
+    properties: withDefaults(input.properties),
+  })
 }

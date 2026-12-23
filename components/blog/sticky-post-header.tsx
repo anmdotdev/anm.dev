@@ -1,27 +1,15 @@
 'use client'
 
-import CopyPageMenu from 'components/blog/copy-page-menu'
-import Reactions from 'components/blog/reactions'
-import ShareButton from 'components/blog/share-button'
 import Link from 'components/ui/link'
 import Image from 'next/image'
+import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
-interface TagLink {
-  href: string
-  label: string
-}
+import PostActions from './post-actions'
 
 interface StickyPostHeaderProps {
-  dateLabel: string
-  dateTime: string
-  draft: boolean
-  lastModifiedLabel?: string
-  lastModifiedTime?: string
-  readingTime: string
-  scheduledPreviewLabel?: string
+  children: ReactNode
   slug: string
-  tags: TagLink[]
   title: string
 }
 
@@ -38,7 +26,7 @@ const getDocumentTop = (element: HTMLElement): number => {
 const StickyOverlayBreadcrumb = ({ title }: { title: string }) => (
   <nav
     aria-label="Breadcrumb"
-    className="flex items-center gap-2 text-gray text-xs dark:text-dark-text-muted"
+    className="text-gray dark:text-dark-text-muted flex min-w-0 items-center gap-2 text-xs"
   >
     <Link
       analyticsProperties={{
@@ -48,18 +36,11 @@ const StickyOverlayBreadcrumb = ({ title }: { title: string }) => (
         link_type: 'internal_navigation',
       }}
       aria-label="Go to homepage"
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-gray-lighter transition-colors hover:border-black dark:border-dark-border dark:hover:border-dark-text"
+      className="border-gray-lighter dark:border-dark-border dark:hover:border-dark-text flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border transition-colors hover:border-black"
       href="/"
       showIcon="never"
     >
-      <Image
-        alt=""
-        className="opacity-85 dark:invert"
-        height={16}
-        priority
-        src="/icon.svg"
-        width={16}
-      />
+      <Image alt="" className="opacity-85 dark:invert" height={16} src="/icon.svg" width={16} />
     </Link>
     <Link
       analyticsProperties={{
@@ -68,7 +49,7 @@ const StickyOverlayBreadcrumb = ({ title }: { title: string }) => (
         link_section: 'breadcrumb',
         link_type: 'internal_navigation',
       }}
-      className="hover:text-black dark:hover:text-dark-text"
+      className="dark:hover:text-dark-text hover:text-black"
       href="/blog"
       showIcon="never"
     >
@@ -77,22 +58,11 @@ const StickyOverlayBreadcrumb = ({ title }: { title: string }) => (
     <span aria-hidden="true" className="text-gray-light dark:text-dark-text-muted">
       /
     </span>
-    <span className="truncate text-black dark:text-dark-text">{title}</span>
+    <span className="dark:text-dark-text truncate text-black">{title}</span>
   </nav>
 )
 
-const StickyPostHeader = ({
-  dateLabel,
-  dateTime,
-  draft,
-  lastModifiedLabel,
-  lastModifiedTime,
-  readingTime,
-  scheduledPreviewLabel,
-  slug,
-  tags,
-  title,
-}: StickyPostHeaderProps) => {
+const StickyPostHeader = ({ children, slug, title }: StickyPostHeaderProps) => {
   const headerRef = useRef<HTMLDivElement | null>(null)
   const frameRef = useRef<number | null>(null)
   const [headerMetrics, setHeaderMetrics] = useState({
@@ -168,126 +138,27 @@ const StickyPostHeader = ({
 
   return (
     <>
-      {overlayVisible && (
+      {overlayVisible ? (
         <div
-          aria-hidden={overlayProgress < 0.98}
-          className="fixed top-0 z-30 border-gray-lighter border-b bg-gray-lightest py-3 shadow-[0_1px_0_0_rgba(0,0,0,0.06)] dark:border-dark-border dark:bg-dark-bg dark:shadow-[0_1px_0_0_rgba(255,255,255,0.06)]"
+          className="border-gray-lighter bg-gray-lightest dark:border-dark-border dark:bg-dark-bg fixed top-0 z-30 border-b py-3 shadow-[0_1px_0_0_rgba(0,0,0,0.06)] dark:shadow-[0_1px_0_0_rgba(255,255,255,0.06)]"
           id="blog-post-header"
+          inert={overlayProgress < 0.98}
           style={{
             left: `${headerMetrics.left}px`,
             opacity: overlayProgress,
-            pointerEvents: overlayProgress > 0.85 ? 'auto' : 'none',
             transform: `translateY(${(1 - overlayProgress) * -12}px)`,
             width: `${headerMetrics.width}px`,
           }}
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <StickyOverlayBreadcrumb title={title} />
-            <div className="flex shrink-0 items-center gap-1.5">
-              <Reactions />
-              <ShareButton slug={slug} title={title} />
-              <CopyPageMenu slug={slug} title={title} />
-            </div>
+            <PostActions slug={slug} title={title} />
           </div>
         </div>
-      )}
+      ) : null}
 
       <div className="mb-10" ref={headerRef}>
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <nav aria-label="Breadcrumb" className="text-gray text-xs dark:text-dark-text-muted">
-            <Link
-              analyticsProperties={{
-                destination_path: '/blog',
-                link_location: 'blog_post',
-                link_section: 'breadcrumb',
-                link_type: 'internal_navigation',
-              }}
-              className="hover:text-black dark:hover:text-dark-text"
-              href="/blog"
-              showIcon="never"
-            >
-              Blogs
-            </Link>
-            <span aria-hidden="true" className="mx-1.5">
-              /
-            </span>
-            <span className="text-black dark:text-dark-text">{title}</span>
-          </nav>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Reactions />
-            <ShareButton slug={slug} title={title} />
-            <CopyPageMenu slug={slug} title={title} />
-          </div>
-        </div>
-
-        {draft && (
-          <div className="mb-6 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-amber-800 text-sm dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-400">
-            This post is a draft and is only visible in development.
-          </div>
-        )}
-        {scheduledPreviewLabel && (
-          <div className="mb-6 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-blue-800 text-sm dark:border-blue-800/40 dark:bg-blue-900/20 dark:text-blue-400">
-            This post is scheduled for {scheduledPreviewLabel} and is currently visible as a
-            preview.
-          </div>
-        )}
-
-        <header className="border-gray-lighter border-b pb-8 dark:border-dark-border">
-          <h1 className="mb-3 font-semibold text-2xl text-black leading-tight dark:text-dark-text">
-            {title}
-          </h1>
-          <p className="text-gray-dark text-xs leading-relaxed dark:text-dark-text-muted">
-            {lastModifiedLabel && lastModifiedTime ? (
-              <>
-                <span>Published </span>
-                <time dateTime={dateTime}>{dateLabel}</time>
-                <span aria-hidden="true" className="mx-2">
-                  ·
-                </span>
-                <span>Updated </span>
-                <time dateTime={lastModifiedTime}>{lastModifiedLabel}</time>
-              </>
-            ) : (
-              <time dateTime={dateTime}>{dateLabel}</time>
-            )}
-            <span aria-hidden="true" className="mx-2">
-              ·
-            </span>
-            <span>{readingTime}</span>
-            {tags.length > 0 && (
-              <>
-                <span aria-hidden="true" className="mx-2">
-                  ·
-                </span>
-                <span>
-                  {tags.map((tag, index) => (
-                    <span key={tag.label}>
-                      <Link
-                        analyticsProperties={{
-                          destination_path: tag.href,
-                          link_location: 'blog_post',
-                          link_section: 'post_tags',
-                          link_type: 'blog_tag',
-                          post_tag: tag.label,
-                        }}
-                        className="hover:text-black dark:hover:text-dark-text"
-                        href={tag.href}
-                        showIcon="never"
-                      >
-                        {tag.label}
-                      </Link>
-                      {index < tags.length - 1 && ', '}
-                    </span>
-                  ))}
-                </span>
-              </>
-            )}
-            <span aria-hidden="true" className="mx-2">
-              ·
-            </span>
-            <span>Anmol Mahatpurkar</span>
-          </p>
-        </header>
+        {children}
       </div>
     </>
   )

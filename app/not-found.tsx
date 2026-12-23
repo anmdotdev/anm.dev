@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 
 const NotFound = () => (
   <section className="mx-auto flex max-w-lg flex-col items-center px-6 py-24 text-center">
-    <h1 className="mb-2 font-bold text-6xl text-black dark:text-dark-text">404</h1>
-    <p className="mb-6 text-gray-dark dark:text-dark-text-secondary">
+    <h1 className="dark:text-dark-text mb-2 text-6xl font-bold text-black">404</h1>
+    <p className="text-gray-dark dark:text-dark-text-secondary mb-6">
       This page could not be found.
     </p>
     <nav aria-label="Helpful links" className="mb-8 flex flex-col gap-2">
@@ -22,7 +22,7 @@ const NotFound = () => (
           link_category: 'recovery_link',
           source_page: 'not_found',
         }}
-        className="font-medium text-link text-sm dark:text-dark-link"
+        className="text-link dark:text-dark-link text-sm font-medium"
         href="/blog"
         showIcon="never"
       >
@@ -35,7 +35,7 @@ const NotFound = () => (
           link_category: 'recovery_link',
           source_page: 'not_found',
         }}
-        className="font-medium text-link text-sm dark:text-dark-link"
+        className="text-link dark:text-dark-link text-sm font-medium"
         href="/open-source"
         showIcon="never"
       >
@@ -48,7 +48,7 @@ const NotFound = () => (
           link_category: 'recovery_link',
           source_page: 'not_found',
         }}
-        className="font-medium text-link text-sm dark:text-dark-link"
+        className="text-link dark:text-dark-link text-sm font-medium"
         href="/journey"
         showIcon="never"
       >
@@ -62,7 +62,7 @@ const NotFound = () => (
         link_category: 'recovery_link',
         source_page: 'not_found',
       }}
-      className="text-gray text-xs dark:text-dark-text-muted"
+      className="text-gray dark:text-dark-text-muted text-xs"
       href="/"
       showIcon="never"
     >

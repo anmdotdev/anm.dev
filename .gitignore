@@ -11,3 +11,4 @@ data/*.db-journal
 data/*.db-wal
 .codex-review
 .codex-artifacts
+*.tsbuildinfo

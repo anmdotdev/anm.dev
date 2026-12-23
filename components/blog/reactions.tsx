@@ -1,192 +1,11 @@
 'use client'
 
-import {
-  captureAnalyticsEvent,
-  getAnalyticsHeaders,
-  getArticleAnalyticsContext,
-} from 'lib/analytics/client'
+import { captureAnalyticsEvent, getArticleAnalyticsContext } from 'lib/analytics/client'
 import { ANALYTICS_EVENTS } from 'lib/analytics/events'
 import { formatCompactCount } from 'lib/helpers'
-import type { ReactNode } from 'react'
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-
-type ReactionType = 'like' | 'dislike'
-
-interface ReactionsContextValue {
-  dislikes: number
-  likes: number
-  react: (type: ReactionType) => void
-  userDisliked: boolean
-  views: number
-}
-
-const ReactionsContext = createContext<ReactionsContextValue | null>(null)
-const recordedViewEntries = new Set<string>()
-
-const getFingerprint = (): string => {
-  const stored = localStorage.getItem('anm-blog-user')
-  if (stored) {
-    return JSON.parse(stored).id as string
-  }
-  return ''
-}
-
-const getViewEntryKey = (slug: string): string => {
-  const historyState = window.history.state ?? {}
-  let viewId = historyState.__anmBlogViewId as string | undefined
-
-  if (!viewId) {
-    viewId = crypto.randomUUID()
-    window.history.replaceState(
-      { ...historyState, __anmBlogViewId: viewId },
-      '',
-      window.location.href,
-    )
-  }
-
-  return `${slug}:${viewId}`
-}
-
-interface ReactionsProviderProps {
-  children: ReactNode
-  slug: string
-}
-
-export const ReactionsProvider = ({ slug, children }: ReactionsProviderProps) => {
-  const [likes, setLikes] = useState(0)
-  const [dislikes, setDislikes] = useState(0)
-  const [views, setViews] = useState(0)
-  const [userDisliked, setUserDisliked] = useState(false)
-  const likeDebounce = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const pendingLikes = useRef(0)
-
-  const fetchCounts = useCallback(async () => {
-    const fingerprint = getFingerprint()
-    const params = fingerprint ? `?fingerprint=${fingerprint}` : ''
-    const res = await fetch(`/api/blog/${slug}/reactions${params}`)
-    if (res.ok) {
-      const data = (await res.json()) as {
-        dislikes: number
-        likes: number
-        userDisliked: boolean
-        views: number
-      }
-      setLikes(data.likes)
-      setDislikes(data.dislikes)
-      setViews(data.views)
-      setUserDisliked(data.userDisliked)
-    }
-  }, [slug])
-
-  const recordView = useCallback(async () => {
-    const viewEntryKey = getViewEntryKey(slug)
-    if (recordedViewEntries.has(viewEntryKey)) {
-      return
-    }
-
-    recordedViewEntries.add(viewEntryKey)
-
-    const res = await fetch(`/api/blog/${slug}/reactions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAnalyticsHeaders() },
-      body: JSON.stringify({ type: 'view' }),
-    })
-
-    if (!res.ok) {
-      recordedViewEntries.delete(viewEntryKey)
-      return
-    }
-
-    const data = (await res.json()) as { dislikes: number; likes: number; views: number }
-    setLikes(data.likes)
-    setDislikes(data.dislikes)
-    setViews(data.views)
-  }, [slug])
-
-  useEffect(() => {
-    const initializeReactions = async () => {
-      await fetchCounts()
-      await recordView()
-    }
-
-    initializeReactions().catch(() => undefined)
-  }, [fetchCounts, recordView])
-
-  const flushLikes = useCallback(() => {
-    const count = pendingLikes.current
-    if (count === 0) {
-      return
-    }
-    pendingLikes.current = 0
-
-    const fingerprint = getFingerprint()
-    if (!fingerprint) {
-      return
-    }
-
-    for (let i = 0; i < count; i++) {
-      fetch(`/api/blog/${slug}/reactions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAnalyticsHeaders() },
-        body: JSON.stringify({ type: 'like', fingerprint }),
-      })
-    }
-  }, [slug])
-
-  const react = useCallback(
-    (type: ReactionType) => {
-      if (type === 'like') {
-        setLikes((l) => l + 1)
-        pendingLikes.current++
-
-        if (likeDebounce.current) {
-          clearTimeout(likeDebounce.current)
-        }
-        likeDebounce.current = setTimeout(flushLikes, 500)
-        return
-      }
-
-      const fingerprint = getFingerprint()
-      if (!fingerprint) {
-        return
-      }
-
-      if (userDisliked) {
-        setDislikes((d) => d - 1)
-        setUserDisliked(false)
-      } else {
-        setDislikes((d) => d + 1)
-        setUserDisliked(true)
-      }
-
-      fetch(`/api/blog/${slug}/reactions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAnalyticsHeaders() },
-        body: JSON.stringify({ type: 'dislike', fingerprint }),
-      })
-    },
-    [slug, userDisliked, flushLikes],
-  )
-
-  return (
-    <ReactionsContext value={{ likes, dislikes, userDisliked, views, react }}>
-      {children}
-    </ReactionsContext>
-  )
-}
-
-const useReactions = (): ReactionsContextValue => {
-  const ctx = useContext(ReactionsContext)
-  if (!ctx) {
-    throw new Error('Reactions must be used within ReactionsProvider')
-  }
-  return ctx
-}
-
-interface FloatingParticle {
-  id: number
-  type: ReactionType
-}
+import { useRef, useState } from 'react'
+import type { ReactionType } from './reactions-provider'
+import { useReactions } from './reactions-provider'
 
 const ThumbsUpIcon = ({ className }: { className?: string }) => (
   <svg aria-hidden="true" className={className} fill="currentColor" viewBox="0 0 24 24">
@@ -215,16 +34,17 @@ const EyeIcon = ({ className }: { className?: string }) => (
 
 const Reactions = () => {
   const { likes, dislikes, userDisliked, views, react } = useReactions()
-  const [particles, setParticles] = useState<FloatingParticle[]>([])
-  const particleId = useRef(0)
+  const [particleIds, setParticleIds] = useState<number[]>([])
+  const nextParticleId = useRef(0)
 
-  const spawnParticle = (type: ReactionType) => {
-    const id = particleId.current++
-    setParticles((prev) => [...prev, { id, type }])
-    setTimeout(() => {
-      setParticles((prev) => prev.filter((p) => p.id !== id))
-    }, 700)
+  const spawnParticle = () => {
+    const id = nextParticleId.current
+    nextParticleId.current += 1
+    setParticleIds((ids) => [...ids, id])
   }
+
+  const removeParticle = (id: number) =>
+    setParticleIds((ids) => ids.filter((other) => other !== id))
 
   const handleClick = (type: ReactionType) => {
     react(type)
@@ -234,65 +54,63 @@ const Reactions = () => {
       reaction_type: type,
     })
     if (type === 'like') {
-      spawnParticle(type)
+      spawnParticle()
     }
   }
 
   return (
     <div className="flex items-center gap-1.5">
       <div
-        aria-label={`${views} ${views === 1 ? 'view' : 'views'}`}
-        className="flex items-center gap-1.5 rounded-md border border-gray-lighter bg-white px-2 py-1.5 text-xs dark:border-dark-border dark:bg-dark-surface"
+        className="border-gray-lighter dark:border-dark-border dark:bg-dark-surface flex items-center gap-1.5 rounded-md border bg-white px-2 py-1.5 text-xs"
         role="status"
       >
-        <EyeIcon className="h-3.5 w-3.5 text-gray-dark dark:text-dark-text-muted" />
+        <EyeIcon className="text-gray-dark dark:text-dark-text-muted h-3.5 w-3.5" />
         <span aria-live="polite" className="text-gray-dark dark:text-dark-text-muted">
           {formatCompactCount(views)}
+          <span className="sr-only">{views === 1 ? ' view' : ' views'}</span>
         </span>
       </div>
 
       <div className="relative">
         <button
-          aria-label={`Like this post (${likes})`}
-          className="flex items-center gap-1.5 rounded-md border border-gray-lighter bg-white px-2 py-1.5 text-xs transition-colors hover:bg-gray-lightest active:scale-95 dark:border-dark-border dark:bg-dark-surface dark:hover:bg-dark-surface-hover"
+          className="border-gray-lighter hover:bg-gray-lightest dark:border-dark-border dark:bg-dark-surface dark:hover:bg-dark-surface-hover flex items-center gap-1.5 rounded-md border bg-white px-2 py-1.5 text-xs transition-colors active:scale-95"
           onClick={() => handleClick('like')}
           type="button"
         >
-          <ThumbsUpIcon className="h-3.5 w-3.5 text-black dark:text-dark-text" />
-          <span aria-live="polite" className="text-success-dark dark:text-success-light">
+          <ThumbsUpIcon className="dark:text-dark-text h-3.5 w-3.5 text-black" />
+          <span className="sr-only">Like this post</span>
+          <span aria-live="polite" className="text-success-darker dark:text-success-light">
             {formatCompactCount(likes)}
           </span>
         </button>
-        {particles
-          .filter((p) => p.type === 'like')
-          .map((p) => (
-            <span
-              className="pointer-events-none absolute left-1/2 -translate-x-1/2 animate-[float-up_0.7s_ease-out_forwards] font-medium text-success-dark text-xs dark:text-success-light"
-              key={p.id}
-              style={{ bottom: '100%' }}
-            >
-              +1
-            </span>
-          ))}
+        {particleIds.map((id) => (
+          <span
+            aria-hidden="true"
+            className="text-success-dark dark:text-success-light pointer-events-none absolute left-1/2 -translate-x-1/2 animate-[float-up_0.7s_ease-out_forwards] text-xs font-medium"
+            key={id}
+            onAnimationEnd={() => removeParticle(id)}
+            style={{ bottom: '100%' }}
+          >
+            +1
+          </span>
+        ))}
       </div>
 
       <button
-        aria-label={
-          userDisliked ? `Remove dislike (${dislikes})` : `Dislike this post (${dislikes})`
-        }
         aria-pressed={userDisliked}
         className={`flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs transition-colors active:scale-95 ${
           userDisliked
             ? 'border-error-lighter bg-error-lightest dark:border-[rgba(241,74,89,0.2)] dark:bg-[rgba(241,74,89,0.08)]'
-            : 'border-gray-lighter bg-white hover:bg-gray-lightest dark:border-dark-border dark:bg-dark-surface dark:hover:bg-dark-surface-hover'
+            : 'border-gray-lighter hover:bg-gray-lightest dark:border-dark-border dark:bg-dark-surface dark:hover:bg-dark-surface-hover bg-white'
         }`}
         onClick={() => handleClick('dislike')}
         type="button"
       >
         <ThumbsDownIcon
-          className={`h-3.5 w-3.5 ${userDisliked ? 'text-error-dark dark:text-error-light' : 'text-black dark:text-dark-text'}`}
+          className={`h-3.5 w-3.5 ${userDisliked ? 'text-error-dark dark:text-error-light' : 'dark:text-dark-text text-black'}`}
         />
-        <span aria-live="polite" className="text-error-light dark:text-error-lighter">
+        <span className="sr-only">Dislike this post</span>
+        <span aria-live="polite" className="text-error-darker dark:text-error-lighter">
           {formatCompactCount(dislikes)}
         </span>
       </button>

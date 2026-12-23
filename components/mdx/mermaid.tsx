@@ -13,7 +13,9 @@ const Mermaid = ({ chart, children }: MermaidProps) => {
   }
 
   // Convert pipe delimiters to newlines (MDX strips JSX expressions, so we use plain string props with | as line separator)
-  const definition = raw.includes('|') ? raw.replace(/\s*\|\s*/g, '\n') : raw.replace(/\\n/g, '\n')
+  const definition = raw.includes('|')
+    ? raw.replace(/\s*\|\s*/gu, '\n')
+    : raw.replace(/\\n/gu, '\n')
 
   try {
     const svg = renderMermaidSVG(definition, {
@@ -29,14 +31,14 @@ const Mermaid = ({ chart, children }: MermaidProps) => {
 
     return (
       <div
-        className="my-6 overflow-x-auto rounded-lg border border-gray-lighter bg-white p-4 dark:border-dark-border dark:bg-dark-surface [&_svg]:mx-auto"
+        className="border-gray-lighter dark:border-dark-border dark:bg-dark-surface my-6 overflow-x-auto rounded-lg border bg-white p-4 [&_svg]:mx-auto"
         /* biome-ignore lint/security/noDangerouslySetInnerHtml: beautiful-mermaid renders SVG */
         dangerouslySetInnerHTML={{ __html: svg }}
       />
     )
   } catch {
     return (
-      <pre className="my-6 rounded-lg border border-error-lighter bg-error-lightest p-4 text-error-dark text-xs dark:border-dark-border dark:bg-dark-surface dark:text-error-light">
+      <pre className="border-error-lighter bg-error-lightest text-error-dark dark:border-dark-border dark:bg-dark-surface dark:text-error-light my-6 rounded-lg border p-4 text-xs">
         {`Failed to render diagram:\n${definition}`}
       </pre>
     )

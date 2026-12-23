@@ -2,109 +2,91 @@
 
 import { captureAnalyticsEvent } from 'lib/analytics/client'
 import { ANALYTICS_EVENTS } from 'lib/analytics/events'
-import { useCallback, useEffect, useState } from 'react'
+import { readStorage, writeStorage } from 'lib/browser-storage'
+import { THEME_STORAGE_KEY } from 'lib/theme'
+import { useEffect, useState } from 'react'
 
-const getSystemTheme = (): 'light' | 'dark' => {
-  if (typeof window === 'undefined') {
-    return 'light'
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-}
+const TRANSITION_MS = 200
 
-const applyTheme = (isDark: boolean) => {
-  const html = document.documentElement
-  html.classList.add('theme-transition')
-  if (isDark) {
-    html.classList.add('dark')
-  } else {
-    html.classList.remove('dark')
-  }
-  setTimeout(() => html.classList.remove('theme-transition'), 200)
+/** The "dark" class on <html> is the only source of truth. CSS picks the icon from it. */
+const applyTheme = (isDark: boolean): void => {
+  const { classList } = document.documentElement
+  classList.add('theme-transition')
+  classList.toggle('dark', isDark)
+  setTimeout(() => classList.remove('theme-transition'), TRANSITION_MS)
 }
 
 const ThemeToggle = () => {
-  const [isDark, setIsDark] = useState(false)
   const [announcement, setAnnouncement] = useState('')
 
-  useEffect(() => {
-    const stored = localStorage.getItem('theme')
-    const initial = stored ? stored === 'dark' : getSystemTheme() === 'dark'
-    setIsDark(initial)
-    applyTheme(initial)
-  }, [])
-
+  // Follows the system theme until the visitor picks one.
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-    const handler = () => {
-      if (!localStorage.getItem('theme')) {
-        const systemDark = mediaQuery.matches
-        setIsDark(systemDark)
-        applyTheme(systemDark)
+    const handleChange = ({ matches }: MediaQueryListEvent) => {
+      if (!readStorage(THEME_STORAGE_KEY)) {
+        applyTheme(matches)
       }
     }
-    mediaQuery.addEventListener('change', handler)
-    return () => mediaQuery.removeEventListener('change', handler)
+
+    mediaQuery.addEventListener('change', handleChange)
+    return () => mediaQuery.removeEventListener('change', handleChange)
   }, [])
 
-  const toggle = useCallback(() => {
-    const next = !isDark
-    setIsDark(next)
-    applyTheme(next)
-    localStorage.setItem('theme', next ? 'dark' : 'light')
-    setAnnouncement(next ? 'Dark mode enabled' : 'Light mode enabled')
+  const toggle = () => {
+    const wasDark = document.documentElement.classList.contains('dark')
+    const [previousTheme, nextTheme] = wasDark ? ['dark', 'light'] : ['light', 'dark']
+
+    applyTheme(!wasDark)
+    writeStorage(THEME_STORAGE_KEY, nextTheme)
+    setAnnouncement(wasDark ? 'Light mode enabled' : 'Dark mode enabled')
     captureAnalyticsEvent(ANALYTICS_EVENTS.themeToggled, {
-      from_theme: isDark ? 'dark' : 'light',
+      from_theme: previousTheme,
       theme_source: 'manual_toggle',
-      to_theme: next ? 'dark' : 'light',
+      to_theme: nextTheme,
     })
-  }, [isDark])
+  }
 
   return (
-    <>
+    <div>
       <button
-        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-        className="flex h-8 w-8 items-center justify-center rounded-md text-black transition-colors hover:bg-gray-lighter dark:text-dark-text dark:hover:bg-dark-border"
+        aria-label="Toggle dark mode"
+        className="hover:bg-gray-lighter dark:text-dark-text dark:hover:bg-dark-border flex h-8 w-8 items-center justify-center rounded-md text-black transition-colors"
         onClick={toggle}
         type="button"
       >
-        {isDark ? (
-          <svg
-            aria-hidden="true"
-            className="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            viewBox="0 0 24 24"
-          >
-            <path
-              d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        ) : (
-          <svg
-            aria-hidden="true"
-            className="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            viewBox="0 0 24 24"
-          >
-            <path
-              d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        )}
+        <svg
+          aria-hidden="true"
+          className="hidden h-4 w-4 dark:block"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          viewBox="0 0 24 24"
+        >
+          <path
+            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <svg
+          aria-hidden="true"
+          className="h-4 w-4 dark:hidden"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          viewBox="0 0 24 24"
+        >
+          <path
+            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </button>
-      {announcement && (
-        <span className="sr-only" role="status">
-          {announcement}
-        </span>
-      )}
-    </>
+      <span className="sr-only" role="status">
+        {announcement}
+      </span>
+    </div>
   )
 }
 

@@ -30,33 +30,20 @@ const TimelineEntry = ({ entry, index }: ITimelineEntryProps) => {
     : entry.startDate || 'Early career'
 
   return (
-    <div className="group relative flex w-full items-start max-md:flex-row md:items-center">
-      {/* Left content (desktop) — only rendered for left-aligned entries */}
+    <div
+      className={`group relative flex w-full items-start md:items-center ${isLeft ? '' : 'md:justify-end'}`}
+    >
       <div
-        className={`hidden w-[calc(50%-20px)] pr-8 md:block ${isLeft ? '' : 'pointer-events-none invisible'}`}
+        className={`z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 font-mono text-[10px] font-bold tracking-tight ${getNodeStyle(entry)}`}
       >
-        {isLeft && <EntryCard dateRange={dateRange} entry={entry} side="left" />}
+        {categoryLabels[entry.category] ?? '—'}
       </div>
 
-      {/* Timeline node */}
-      <div className="z-10 flex shrink-0 flex-col items-center">
-        <div
-          className={`flex h-10 w-10 items-center justify-center rounded-full border-2 font-bold font-mono text-[10px] tracking-tight ${getNodeStyle(entry)}`}
-        >
-          {categoryLabels[entry.category] ?? '—'}
-        </div>
-      </div>
-
-      {/* Right content (desktop) — only rendered for right-aligned entries */}
+      {/* Always beside the line on mobile, on alternating sides of it on desktop. */}
       <div
-        className={`hidden w-[calc(50%-20px)] pl-8 md:block ${isLeft ? 'pointer-events-none invisible' : ''}`}
+        className={`ml-4 flex-1 md:ml-0 md:w-[calc(50%-20px)] md:flex-none ${isLeft ? 'md:order-first md:pr-8' : 'md:pl-8'}`}
       >
-        {!isLeft && <EntryCard dateRange={dateRange} entry={entry} side="right" />}
-      </div>
-
-      {/* Mobile content — single card, always right-aligned */}
-      <div className="ml-4 flex-1 md:hidden">
-        <EntryCard dateRange={dateRange} entry={entry} side="right" />
+        <EntryCard dateRange={dateRange} entry={entry} isLeft={isLeft} />
       </div>
     </div>
   )
@@ -65,24 +52,24 @@ const TimelineEntry = ({ entry, index }: ITimelineEntryProps) => {
 const EntryCard = ({
   dateRange,
   entry,
-  side,
+  isLeft,
 }: {
   dateRange: string
   entry: IJourneyEntry
-  side: 'left' | 'right'
+  isLeft: boolean
 }) => (
   <div
-    className={`rounded-lg border bg-white p-5 transition-shadow hover:shadow dark:bg-dark-surface dark:hover:bg-dark-surface-hover dark:hover:shadow-none ${
+    className={`dark:bg-dark-surface dark:hover:bg-dark-surface-hover rounded-lg border bg-white p-5 transition-shadow hover:shadow dark:hover:shadow-none ${
       entry.highlight
         ? 'border-purple-lighter dark:border-purple-darker/50'
         : 'border-gray-lighter dark:border-dark-border'
-    } ${side === 'left' ? 'text-right' : 'text-left'}`}
+    } ${isLeft ? 'md:text-right' : ''}`}
   >
-    <p className="mb-1.5 font-mono text-gray-dark text-xs tracking-wider dark:text-dark-text-muted">
+    <p className="text-gray-dark dark:text-dark-text-muted mb-1.5 font-mono text-xs tracking-wider">
       {dateRange}
     </p>
-    <h3 className="mb-1 font-semibold text-base text-black dark:text-dark-text">{entry.role}</h3>
-    <p className="mb-2 text-gray-darker text-sm dark:text-dark-text-secondary">
+    <h3 className="dark:text-dark-text mb-1 text-base font-semibold text-black">{entry.role}</h3>
+    <p className="text-gray-darker dark:text-dark-text-secondary mb-2 text-sm">
       {entry.companyUrl ? (
         <Link
           analyticsProperties={{
@@ -93,7 +80,7 @@ const EntryCard = ({
             role_name: entry.role,
             source_page: 'journey',
           }}
-          className="text-link underline decoration-current underline-offset-2 dark:text-dark-link"
+          className="text-link dark:text-dark-link underline decoration-current underline-offset-2"
           external
           href={entry.companyUrl}
           showIcon="never"
@@ -103,16 +90,16 @@ const EntryCard = ({
       ) : (
         entry.company
       )}
-      {entry.location && (
+      {entry.location ? (
         <span className="text-gray dark:text-dark-text-muted"> · {entry.location}</span>
-      )}
+      ) : null}
     </p>
-    {entry.description && (
-      <p className="mb-3 text-gray-darker text-sm leading-relaxed dark:text-dark-text-secondary">
+    {entry.description ? (
+      <p className="text-gray-darker dark:text-dark-text-secondary mb-3 text-sm leading-relaxed">
         {entry.description}
       </p>
-    )}
-    <div className={`flex flex-wrap gap-1.5 ${side === 'left' ? 'justify-end' : 'justify-start'}`}>
+    ) : null}
+    <div className={`flex flex-wrap gap-1.5 ${isLeft ? 'md:justify-end' : ''}`}>
       {entry.tags.map((tag) => (
         <Chip key={tag}>{tag}</Chip>
       ))}

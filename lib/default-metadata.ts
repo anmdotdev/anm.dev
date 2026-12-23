@@ -13,10 +13,6 @@ const defaultMetadata: Metadata = {
   publisher: 'Anmol Mahatpurkar',
   alternates: {
     canonical: '/',
-    types: {
-      'application/rss+xml': '/feed.xml',
-      'application/feed+json': '/feed.json',
-    },
   },
   openGraph: {
     url: 'https://anm.dev',

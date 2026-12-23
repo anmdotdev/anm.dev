@@ -1,4 +1,5 @@
-import { getArticleModifiedTime, getBlogPosts, getIndexableTags, getTagSlug } from 'lib/blog'
+import { getArticleModifiedTime, getBlogPosts } from 'lib/blog/posts'
+import { getIndexableTags, getTagSlug } from 'lib/blog/tags'
 import { JOURNEY_LAST_UPDATED } from 'lib/journey'
 import { OPEN_SOURCE_LAST_UPDATED } from 'lib/projects'
 import type { MetadataRoute } from 'next'

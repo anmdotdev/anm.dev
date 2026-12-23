@@ -1,5 +1,5 @@
 import NewsletterSignupCard from 'components/newsletter/signup-card'
-import { isNewsletterConfigured } from 'lib/newsletter'
+import { isNewsletterConfigured } from 'lib/newsletter/config'
 import Reactions from './reactions'
 import ShareButton from './share-button'
 
@@ -12,10 +12,10 @@ const PostFooterActions = ({ slug, title }: PostFooterActionsProps) => {
   const newsletterEnabled = isNewsletterConfigured()
 
   return (
-    <div className="mt-12 border-gray-lighter border-t pt-8 dark:border-dark-border">
+    <div className="border-gray-lighter dark:border-dark-border mt-12 border-t pt-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="text-gray-dark text-xs dark:text-dark-text-muted">
+          <span className="text-gray-dark dark:text-dark-text-muted text-xs">
             Was this helpful?
           </span>
           <Reactions />

@@ -2,13 +2,8 @@
 
 import { captureAnalyticsEvent, getArticleAnalyticsContext } from 'lib/analytics/client'
 import { ANALYTICS_EVENTS } from 'lib/analytics/events'
-import { useEffect, useRef, useState } from 'react'
-
-interface Heading {
-  id: string
-  level: number
-  text: string
-}
+import type { Heading } from 'lib/blog/headings'
+import { useEffect, useState } from 'react'
 
 interface TableOfContentsProps {
   headings: Heading[]
@@ -27,7 +22,7 @@ const TocLinks = ({
   activeId: string
   onNavigate: (heading: Heading) => void
 }) => (
-  <ul className="space-y-0.5 border-gray-lighter border-l dark:border-dark-border">
+  <ul className="border-gray-lighter dark:border-dark-border space-y-0.5 border-l">
     {headings.map((heading) => {
       const isActive = activeId === heading.id
       return (
@@ -37,8 +32,8 @@ const TocLinks = ({
               heading.level === 3 ? 'pl-5' : 'pl-3'
             } ${
               isActive
-                ? 'border-black font-medium text-black dark:border-dark-text dark:text-dark-text'
-                : 'border-transparent text-gray hover:text-black dark:text-dark-text-muted dark:hover:text-dark-text'
+                ? 'dark:border-dark-text dark:text-dark-text border-black font-medium text-black'
+                : 'text-gray dark:text-dark-text-muted dark:hover:text-dark-text border-transparent hover:text-black'
             }`}
             href={`#${heading.id}`}
             onClick={(e) => {
@@ -57,7 +52,6 @@ const TocLinks = ({
 const TableOfContents = ({ headings, variant = 'mobile' }: TableOfContentsProps) => {
   const [activeId, setActiveId] = useState<string>('')
   const [isOpen, setIsOpen] = useState(false)
-  const observerRef = useRef<IntersectionObserver | null>(null)
 
   const navigate = (heading: Heading) => {
     const el = document.getElementById(heading.id)
@@ -83,17 +77,17 @@ const TableOfContents = ({ headings, variant = 'mobile' }: TableOfContentsProps)
   useEffect(() => {
     const elements = headings
       .map((h) => document.getElementById(h.id))
-      .filter(Boolean) as HTMLElement[]
+      .filter((element) => element !== null)
 
     if (elements.length === 0) {
       return
     }
 
-    observerRef.current = new IntersectionObserver(
+    const observer = new IntersectionObserver(
       (entries) => {
-        const visibleEntries = entries.filter((e) => e.isIntersecting)
-        if (visibleEntries.length > 0) {
-          setActiveId(visibleEntries[0].target.id)
+        const visibleEntry = entries.find((entry) => entry.isIntersecting)
+        if (visibleEntry) {
+          setActiveId(visibleEntry.target.id)
         }
       },
       {
@@ -103,12 +97,10 @@ const TableOfContents = ({ headings, variant = 'mobile' }: TableOfContentsProps)
     )
 
     for (const el of elements) {
-      observerRef.current.observe(el)
+      observer.observe(el)
     }
 
-    return () => {
-      observerRef.current?.disconnect()
-    }
+    return () => observer.disconnect()
   }, [headings])
 
   if (variant === 'desktop') {
@@ -121,7 +113,7 @@ const TableOfContents = ({ headings, variant = 'mobile' }: TableOfContentsProps)
           top: `${DESKTOP_TOC_OFFSET}px`,
         }}
       >
-        <h2 className="mb-3 font-semibold text-[11px] text-gray-dark uppercase tracking-wider dark:text-dark-text-muted">
+        <h2 className="text-gray-dark dark:text-dark-text-muted mb-3 text-[11px] font-semibold tracking-wider uppercase">
           On this page
         </h2>
         <TocLinks activeId={activeId} headings={headings} onNavigate={navigate} />
@@ -130,7 +122,7 @@ const TableOfContents = ({ headings, variant = 'mobile' }: TableOfContentsProps)
   }
 
   return (
-    <div className="mb-8 rounded-lg border border-gray-lighter xl:hidden dark:border-dark-border">
+    <div className="border-gray-lighter dark:border-dark-border mb-8 rounded-lg border xl:hidden">
       <button
         aria-expanded={isOpen}
         className="flex w-full items-center justify-between px-4 py-3 text-left"
@@ -145,12 +137,12 @@ const TableOfContents = ({ headings, variant = 'mobile' }: TableOfContentsProps)
         }}
         type="button"
       >
-        <span className="font-semibold text-[11px] text-gray-dark uppercase tracking-wider dark:text-dark-text-muted">
+        <span className="text-gray-dark dark:text-dark-text-muted text-[11px] font-semibold tracking-wider uppercase">
           On this page
         </span>
         <svg
           aria-hidden="true"
-          className={`h-3.5 w-3.5 text-gray transition-transform dark:text-dark-text-muted ${isOpen ? 'rotate-180' : ''}`}
+          className={`text-gray dark:text-dark-text-muted h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
           stroke="currentColor"
           strokeWidth={2}
@@ -159,11 +151,11 @@ const TableOfContents = ({ headings, variant = 'mobile' }: TableOfContentsProps)
           <path d="M19 9l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
-      {isOpen && (
+      {isOpen ? (
         <div className="px-4 pb-3">
           <TocLinks activeId={activeId} headings={headings} onNavigate={navigate} />
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

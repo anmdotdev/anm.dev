@@ -1,10 +1,16 @@
+import type { ReactNode } from 'react'
+
 import Footer from './footer'
 import Header from './header'
 
-const Shell = ({ children }) => (
-  <div className="relative flex min-h-screen w-full flex-col bg-gray-lightest dark:bg-dark-bg">
+interface ShellProps {
+  children: ReactNode
+}
+
+const Shell = ({ children }: ShellProps) => (
+  <div className="bg-gray-lightest dark:bg-dark-bg relative flex min-h-screen w-full flex-col">
     <a
-      className="absolute top-3 left-3 z-50 -translate-y-16 rounded-md bg-black px-3 py-2 text-sm text-white transition-transform focus:translate-y-0 dark:bg-dark-text dark:text-dark-bg"
+      className="dark:bg-dark-text dark:text-dark-bg absolute top-3 left-3 z-50 -translate-y-16 rounded-md bg-black px-3 py-2 text-sm text-white transition-transform focus:translate-y-0"
       href="#main-content"
     >
       Skip to main content

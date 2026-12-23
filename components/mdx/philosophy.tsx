@@ -1,11 +1,11 @@
+import Callout from './callout'
+
 interface PhilosophyProps {
   children: React.ReactNode
 }
 
-import Callout from './callout'
-
-const Philosophy = ({ children }: PhilosophyProps) => {
-  return <Callout type="philosophy">{children}</Callout>
-}
+const Philosophy = ({ children }: PhilosophyProps) => (
+  <Callout type="philosophy">{children}</Callout>
+)
 
 export default Philosophy

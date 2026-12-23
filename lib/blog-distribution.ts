@@ -10,13 +10,13 @@ const EMAIL_FILENAME = 'email.mdx'
 const LINKEDIN_FILENAME = 'linkedin.md'
 const TWITTER_FILENAME = 'twitter.md'
 const CODE_FENCE_PREFIX = '```'
-const BLOCKQUOTE_PREFIX_REGEX = /^>\s?/
-const HEADING_PREFIX_REGEX = /^#{2,3}\s+/
-const ORDERED_LIST_PREFIX_REGEX = /^\d+\.\s+/
-const UNORDERED_LIST_PREFIX_REGEX = /^-\s+/
-const HEADING_LINE_REGEX = /^#{2,3}\s+(.+)$/
-const UNORDERED_LIST_LINE_REGEX = /^-\s+(.+)$/
-const ORDERED_LIST_LINE_REGEX = /^\d+\.\s+(.+)$/
+const BLOCKQUOTE_PREFIX_REGEX = /^>\s?/u
+const HEADING_PREFIX_REGEX = /^#{2,3}\s+/u
+const ORDERED_LIST_PREFIX_REGEX = /^\d+\.\s+/u
+const UNORDERED_LIST_PREFIX_REGEX = /^-\s+/u
+const HEADING_LINE_REGEX = /^#{2,3}\s+(.+)$/u
+const UNORDERED_LIST_LINE_REGEX = /^-\s+(.+)$/u
+const ORDERED_LIST_LINE_REGEX = /^\d+\.\s+(.+)$/u
 
 export type BlogEmailTextBlock =
   | {
@@ -70,15 +70,15 @@ const resolveDistributionPaths = (slug: string): BlogDistributionPaths => {
 
 const stripJsxTags = (content: string): string =>
   content
-    .replace(/<([A-Za-z][\w-]*)(\s[^>]*)?\/>/g, '')
-    .replace(/<\/?([A-Za-z][\w-]*)(\s[^>]*)?>/g, '')
+    .replace(/<([A-Za-z][\w-]*)(\s[^>]*)?\/>/gu, '')
+    .replace(/<\/?([A-Za-z][\w-]*)(\s[^>]*)?>/gu, '')
 
 const normalizeInlineMarkdown = (value: string): string =>
   value
-    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '$1')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
-    .replace(/[*_~`>#]+/g, '')
-    .replace(/\s+/g, ' ')
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/gu, '$1')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/gu, '$1')
+    .replace(/[*_~`>#]+/gu, '')
+    .replace(/\s+/gu, ' ')
     .trim()
 
 const stripPlainTextPrefixes = (value: string): string =>

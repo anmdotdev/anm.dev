@@ -18,14 +18,14 @@ const ErrorPage = ({ error, reset }: ErrorPageProps) => {
 
   return (
     <section className="mx-auto flex max-w-lg flex-col items-center px-6 py-24 text-center">
-      <h1 className="mb-2 font-bold text-3xl text-black dark:text-dark-text">
+      <h1 className="dark:text-dark-text mb-2 text-3xl font-bold text-black">
         Something went wrong
       </h1>
-      <p className="mb-6 text-gray-dark dark:text-dark-text-secondary">
+      <p className="text-gray-dark dark:text-dark-text-secondary mb-6">
         The page hit an unexpected error. Try loading it again.
       </p>
       <button
-        className="rounded-md border border-gray-lighter bg-white px-4 py-2 font-medium text-black text-sm transition-colors hover:bg-gray-lightest dark:border-dark-border dark:bg-dark-surface dark:text-dark-text dark:hover:bg-dark-surface-hover"
+        className="border-gray-lighter hover:bg-gray-lightest dark:border-dark-border dark:bg-dark-surface dark:text-dark-text dark:hover:bg-dark-surface-hover rounded-md border bg-white px-4 py-2 text-sm font-medium text-black transition-colors"
         onClick={reset}
         type="button"
       >

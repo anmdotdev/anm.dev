@@ -1,4 +1,4 @@
-import { Section, Text } from '@react-email/components'
+import { Section, Text } from 'react-email'
 
 import NewsletterShell, { newsletterEmailStyles } from './components/newsletter-shell'
 

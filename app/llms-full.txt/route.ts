@@ -1,4 +1,4 @@
-import { getBlogPosts } from 'lib/blog'
+import { getBlogPosts } from 'lib/blog/posts'
 import { JOURNEY_ACHIEVEMENTS, JOURNEY_ENTRIES } from 'lib/journey'
 import { EXPERIENCE_YEARS_LABEL } from 'lib/profile'
 import { OPEN_SOURCE_PROJECTS } from 'lib/projects'

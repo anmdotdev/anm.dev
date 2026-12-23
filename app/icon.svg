@@ -1,16 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<svg height="32" viewBox="0 0 32 32" width="32" xmlns="http://www.w3.org/2000/svg">
   <style>
+  text {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  @media (prefers-color-scheme: light) {
     text {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-weight: 700;
-      font-size: 13px;
+      fill: #222;
     }
-    @media (prefers-color-scheme: light) {
-      text { fill: #222; }
+  }
+  @media (prefers-color-scheme: dark) {
+    text {
+      fill: #e5e5e5;
     }
-    @media (prefers-color-scheme: dark) {
-      text { fill: #e5e5e5; }
-    }
+  }
   </style>
-  <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle">anm</text>
+  <text dominant-baseline="middle" text-anchor="middle" x="50%" y="54%">anm</text>
 </svg>

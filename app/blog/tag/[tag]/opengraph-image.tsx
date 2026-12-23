@@ -1,4 +1,4 @@
-import { resolveTag } from 'lib/blog'
+import { getAllTags, getTagSlug, resolveTag } from 'lib/blog/tags'
 import { createOgImageResponse, OG_IMAGE_SIZE } from 'lib/og-image'
 import { notFound } from 'next/navigation'
 
@@ -11,6 +11,9 @@ export const revalidate = 3600
 interface TagOgImageProps {
   params: Promise<{ tag: string }>
 }
+
+// Rendering takes a noticeable amount of CPU, so do it once at build time.
+export const generateStaticParams = () => getAllTags().map((tag) => ({ tag: getTagSlug(tag) }))
 
 const OgImage = async ({ params }: TagOgImageProps) => {
   const { tag } = await params

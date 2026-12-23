@@ -1,4 +1,7 @@
-import { getAllTags, getBlogPosts } from 'lib/blog'
+import { getBlogPosts } from 'lib/blog/posts'
+import { getAllTags } from 'lib/blog/tags'
+
+export const revalidate = 300
 
 export const GET = () => {
   const posts = getBlogPosts()

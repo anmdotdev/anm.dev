@@ -1,94 +1,44 @@
 import Intro from 'components/home/intro'
 import OpenSourceProjects from 'components/home/open-source-projects'
 import RecentPosts from 'components/home/recent-posts'
-import { getBlogPosts } from 'lib/blog'
-import { EXPERIENCE_YEARS_LABEL } from 'lib/profile'
-import type { Metadata } from 'next'
+import JsonLd from 'components/ui/json-ld'
+import { getBlogPosts } from 'lib/blog/posts'
+import defaultMetadata from 'lib/default-metadata'
+import { SITE_URL } from 'lib/site'
+import {
+  createBreadcrumbSchema,
+  createSchema,
+  PERSON_REFERENCE,
+  WEBSITE_REFERENCE,
+} from 'lib/structured-data'
 
+const RECENT_POST_COUNT = 3
+
+// Title, description and social metadata are inherited from the root layout.
 export const revalidate = 300
 
-export const metadata: Metadata = {
-  title: 'Anmol Mahatpurkar - Staff Software Engineer - @anmdotdev',
-  description: `Staff Software Engineer with ${EXPERIENCE_YEARS_LABEL} of experience building web products, design systems, and frontend architecture with React and TypeScript. Currently building AI products at a stealth startup.`,
-  alternates: { canonical: '/' },
-  openGraph: {
-    title: 'Anmol Mahatpurkar - Staff Software Engineer - @anmdotdev',
-    description: `Staff Software Engineer with ${EXPERIENCE_YEARS_LABEL} of experience building web products, design systems, and frontend architecture with React and TypeScript.`,
-    url: 'https://anm.dev',
-    type: 'website',
-    siteName: 'anmdotdev',
-    locale: 'en_US',
-    images: [
-      {
-        url: 'https://anm.dev/opengraph-image',
-        width: 1200,
-        height: 630,
-        alt: 'Anmol Mahatpurkar - Staff Software Engineer',
-        type: 'image/png',
-      },
-    ],
-  },
-  twitter: {
-    title: 'Anmol Mahatpurkar - @anmdotdev',
-    description: 'Staff Software Engineer building AI products and modern web experiences.',
-    site: '@anmdotdev',
-    card: 'summary_large_image',
-    creator: '@anmdotdev',
-    images: [
-      {
-        url: 'https://anm.dev/opengraph-image',
-        width: 1200,
-        height: 630,
-        alt: 'Anmol Mahatpurkar - Staff Software Engineer',
-        type: 'image/png',
-      },
-    ],
-  },
-}
+const { '@context': _context, ...breadcrumb } = createBreadcrumbSchema()
 
-const homePageJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'WebPage',
-  '@id': 'https://anm.dev/#webpage',
-  name: 'Anmol Mahatpurkar - Staff Software Engineer',
-  description: `Staff Software Engineer with ${EXPERIENCE_YEARS_LABEL} of experience building web products, design systems, and frontend architecture with React and TypeScript. Currently building AI products at a stealth startup.`,
-  url: 'https://anm.dev',
+const homeSchema = createSchema('WebPage', {
+  '@id': `${SITE_URL}/#webpage`,
+  about: PERSON_REFERENCE,
+  breadcrumb,
+  description: defaultMetadata.description,
   inLanguage: 'en-US',
-  isPartOf: {
-    '@type': 'WebSite',
-    '@id': 'https://anm.dev/#website',
-  },
-  about: {
-    '@type': 'Person',
-    '@id': 'https://anm.dev/#person',
-  },
-  breadcrumb: {
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Home',
-        item: 'https://anm.dev',
-      },
-    ],
-  },
-}
+  isPartOf: WEBSITE_REFERENCE,
+  name: 'Anmol Mahatpurkar - Staff Software Engineer',
+  url: SITE_URL,
+})
 
 const HomePage = () => {
-  const recentPosts = getBlogPosts().slice(0, 3)
-  const hasRecentPosts = recentPosts.length > 0
+  const recentPosts = getBlogPosts().slice(0, RECENT_POST_COUNT)
 
   return (
     <>
       <Intro />
-      <OpenSourceProjects compactBottomSpacing={hasRecentPosts} />
+      <OpenSourceProjects compactBottomSpacing={recentPosts.length > 0} />
       <RecentPosts posts={recentPosts} />
-      <script
-        /* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data */
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(homePageJsonLd) }}
-        type="application/ld+json"
-      />
+      <JsonLd data={homeSchema} />
     </>
   )
 }

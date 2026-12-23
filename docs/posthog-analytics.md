@@ -10,16 +10,20 @@ This app uses PostHog for:
 
 Implementation notes:
 
-- Client-side PostHog initialization lives in
-  `components/analytics/posthog-bootstrap.tsx` and `lib/analytics/browser-init.ts`.
-- The browser SDK uses the bundled `posthog-js/dist/module.full.no-external` build so replay,
-  exceptions, and analytics do not depend on remote script injection. Replay support also imports
-  `posthog-js/dist/posthog-recorder` in `lib/analytics/posthog-browser.ts` so the recorder
-  registers locally instead of relying on a remote lazy-load.
+- `components/analytics/posthog-bootstrap.tsx` starts analytics and `lib/analytics/client.ts` is the
+  only API the rest of the app uses. The SDK itself lives in `lib/analytics/posthog.ts`, which is
+  imported dynamically once the page has loaded and gone idle, so it never competes with rendering.
+- Events, identify calls and uncaught errors from before the SDK is ready are queued, then sent with
+  their original timestamp and URL. Replays start when the SDK loads, and `getAnalyticsHeaders`
+  returns nothing until then.
+- The browser SDK uses the `posthog-js/dist/module.slim.no-external` build plus the extensions in
+  use (analytics, error tracking, replay), because the CSP blocks remote scripts. To use another
+  PostHog feature, such as feature flags or surveys, enroll its extension in
+  `lib/analytics/posthog.ts` first.
 - Browser ingestion goes through the local `/ingest` reverse proxy path configured in
   `next.config.ts`.
-- Analytics, replay, and exception capture initialize immediately when the browser PostHog key and
-  host are configured.
+- Analytics, replay, and exception capture are active whenever the browser PostHog key and host are
+  configured.
 - Server-side exception capture lives in `instrumentation.ts` via Next.js `onRequestError`.
 - Server-side conversion events use `posthog-node` and the forwarded `x-posthog-distinct-id` and
   `x-posthog-session-id` headers so newsletter and comment events stay attached to the same web

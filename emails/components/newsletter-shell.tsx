@@ -1,3 +1,4 @@
+import { AUTHOR_EMAIL, AUTHOR_NAME, getAbsoluteUrl, SITE_NAME } from 'lib/site'
 import {
   Body,
   Button,
@@ -10,9 +11,7 @@ import {
   Preview,
   Section,
   Text,
-} from '@react-email/components'
-
-import { AUTHOR_EMAIL, AUTHOR_NAME, getAbsoluteUrl, SITE_NAME } from 'lib/site'
+} from 'react-email'
 
 const styles = {
   body: {

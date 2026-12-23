@@ -1,7 +1,6 @@
 export const DEFAULT_POSTHOG_PROXY_PATH = '/ingest'
 export const NEWSLETTER_SUBSCRIBER_ANALYTICS_PREFIX = 'newsletter_subscriber'
-export const READING_TIME_MINUTES_REGEX = /(\d+)/
-export const SITE_ORIGIN = 'https://anm.dev'
+export const READING_TIME_MINUTES_REGEX = /(?<minutes>\d+)/u
 
 export const getNewsletterSubscriberAnalyticsId = (subscriberId: number | string): string =>
   `${NEWSLETTER_SUBSCRIBER_ANALYTICS_PREFIX}:${subscriberId}`

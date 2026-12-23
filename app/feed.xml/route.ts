@@ -1,4 +1,6 @@
-import { getArticleModifiedTime, getBlogPosts } from 'lib/blog'
+import { mdxToFeedHtml } from 'lib/blog/feed-html'
+import { getArticleModifiedTime, getBlogPosts } from 'lib/blog/posts'
+import { escapeHtml } from 'lib/html'
 
 export const revalidate = 300
 
@@ -13,14 +15,14 @@ export const GET = () => {
     .map(
       (post) => `
     <item>
-      <title>${escapeXml(post.title)}</title>
+      <title>${escapeHtml(post.title)}</title>
       <link>https://anm.dev/blog/${post.slug}</link>
       <guid isPermaLink="true">https://anm.dev/blog/${post.slug}</guid>
       <pubDate>${new Date(post.dateTime).toUTCString()}</pubDate>
-      <description>${escapeXml(post.summary)}</description>
+      <description>${escapeHtml(post.summary)}</description>
       <dc:creator>Anmol Mahatpurkar</dc:creator>
-${post.tags.map((tag) => `      <category>${escapeXml(tag)}</category>`).join('\n')}
-      <content:encoded><![CDATA[${post.feedHtml}]]></content:encoded>
+${post.tags.map((tag) => `      <category>${escapeHtml(tag)}</category>`).join('\n')}
+      <content:encoded><![CDATA[${mdxToFeedHtml(post.content)}]]></content:encoded>
     </item>`,
     )
     .join('')
@@ -52,11 +54,3 @@ ${post.tags.map((tag) => `      <category>${escapeXml(tag)}</category>`).join('\
     },
   })
 }
-
-const escapeXml = (str: string): string =>
-  str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')

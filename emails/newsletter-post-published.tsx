@@ -1,6 +1,5 @@
-import { Link, Section, Text } from '@react-email/components'
-
 import type { BlogEmailTextBlock } from 'lib/blog-distribution'
+import { Link, Section, Text } from 'react-email'
 
 import NewsletterShell, { newsletterEmailStyles } from './components/newsletter-shell'
 

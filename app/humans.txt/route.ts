@@ -1,3 +1,5 @@
+export const dynamic = 'force-static'
+
 export const GET = () => {
   const content = `/* TEAM */
 Name: Anmol Mahatpurkar
@@ -10,7 +12,7 @@ LinkedIn: https://linkedin.com/in/anmolmahatpurkar
 
 /* SITE */
 Standards: HTML5, CSS3, ES2020+
-Components: React 19, Next.js 16, TypeScript 5
+Components: React 19, Next.js 16, TypeScript 7
 Styling: Tailwind CSS 4
 Content: MDX
 Hosting: Vercel

@@ -1,106 +1,71 @@
 import OpenSourceProject from 'components/open-source/open-source-project'
+import JsonLd from 'components/ui/json-ld'
+import { createPageMetadata } from 'lib/metadata'
+import type { IOpenSourceProject } from 'lib/projects'
 import { OPEN_SOURCE_PROJECTS } from 'lib/projects'
-import type { Metadata } from 'next'
+import { AUTHOR_NAME, getAbsoluteUrl } from 'lib/site'
+import {
+  AUTHOR,
+  createBreadcrumbSchema,
+  createSchema,
+  WEBSITE_REFERENCE,
+} from 'lib/structured-data'
 
-export const revalidate = 300
+// Only the GitHub star counts change between deploys.
+export const revalidate = 86_400
 
+const PATH = '/open-source'
+const DESCRIPTION =
+  'Open source projects by Anmol Mahatpurkar — React libraries, developer tools, and more.'
 const PROGRAMMING_LANGUAGES = new Set(['JavaScript', 'TypeScript', 'HTML', 'CSS'])
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
+  description: DESCRIPTION,
+  imageAlt: 'Open source projects',
+  path: PATH,
+  socialTitle: 'Open Source Projects - Anmol Mahatpurkar',
   title: 'Open Source Projects',
-  description:
-    'Open source projects by Anmol Mahatpurkar — React libraries, developer tools, and more.',
-  alternates: { canonical: '/open-source' },
-  openGraph: {
-    title: 'Open Source Projects - Anmol Mahatpurkar',
-    description:
-      'Open source projects by Anmol Mahatpurkar — React libraries, developer tools, and more.',
-    url: 'https://anm.dev/open-source',
-    type: 'website',
-    siteName: 'anmdotdev',
-    locale: 'en_US',
-    images: [
-      {
-        url: 'https://anm.dev/open-source/opengraph-image',
-        width: 1200,
-        height: 630,
-        alt: 'Open source projects',
-        type: 'image/png',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Open Source Projects - Anmol Mahatpurkar',
-    description:
-      'Open source projects by Anmol Mahatpurkar — React libraries, developer tools, and more.',
-    creator: '@anmdotdev',
-    site: '@anmdotdev',
-    images: [
-      {
-        url: 'https://anm.dev/open-source/opengraph-image',
-        width: 1200,
-        height: 630,
-        alt: 'Open source projects',
-        type: 'image/png',
-      },
-    ],
-  },
+})
+
+const createProjectSchema = (project: IOpenSourceProject) => {
+  const labels = project.tags.map(({ label }) => label)
+  const programmingLanguage = labels.filter((label) => PROGRAMMING_LANGUAGES.has(label))
+
+  return {
+    '@type': 'SoftwareSourceCode',
+    author: { '@type': 'Person', name: AUTHOR_NAME },
+    codeRepository: `https://github.com/${project.githubOrgName}/${project.githubRepoName}`,
+    description: project.description,
+    keywords: labels.join(', '),
+    name: project.name,
+    ...(programmingLanguage.length > 0 ? { programmingLanguage } : {}),
+  }
 }
 
-const projectsJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'CollectionPage',
-  '@id': 'https://anm.dev/open-source#collection',
-  name: 'Open Source Projects by Anmol Mahatpurkar',
-  description:
-    'Open source projects by Anmol Mahatpurkar — React libraries, developer tools, and more.',
-  url: 'https://anm.dev/open-source',
+const projectsSchema = createSchema('CollectionPage', {
+  '@id': `${getAbsoluteUrl(PATH)}#collection`,
+  author: AUTHOR,
+  description: DESCRIPTION,
   inLanguage: 'en-US',
-  isPartOf: {
-    '@type': 'WebSite',
-    '@id': 'https://anm.dev/#website',
-  },
-  author: {
-    '@type': 'Person',
-    '@id': 'https://anm.dev/#person',
-    name: 'Anmol Mahatpurkar',
-    url: 'https://anm.dev',
-  },
+  isPartOf: WEBSITE_REFERENCE,
   mainEntity: {
     '@type': 'ItemList',
     itemListElement: OPEN_SOURCE_PROJECTS.map((project, index) => ({
       '@type': 'ListItem',
+      item: createProjectSchema(project),
       position: index + 1,
-      item: {
-        '@type': 'SoftwareSourceCode',
-        name: project.name,
-        description: project.description,
-        codeRepository: `https://github.com/${project.githubOrgName}/${project.githubRepoName}`,
-        ...(project.tags.map((tag) => tag.label).filter((tag) => PROGRAMMING_LANGUAGES.has(tag))
-          .length > 0
-          ? {
-              programmingLanguage: project.tags
-                .map((tag) => tag.label)
-                .filter((tag) => PROGRAMMING_LANGUAGES.has(tag)),
-            }
-          : {}),
-        keywords: project.tags.map((tag) => tag.label).join(', '),
-        author: {
-          '@type': 'Person',
-          name: 'Anmol Mahatpurkar',
-        },
-      },
     })),
   },
-}
+  name: 'Open Source Projects by Anmol Mahatpurkar',
+  url: getAbsoluteUrl(PATH),
+})
 
 const OpenSourcePage = () => (
   <section className="mx-auto w-full max-w-3xl pt-4 pb-16">
-    <h1 className="mx-auto mb-2 w-full max-w-lg text-center font-semibold text-lg dark:text-dark-text">
+    <h1 className="dark:text-dark-text mx-auto mb-2 w-full max-w-lg text-center text-lg font-semibold">
       My Open Source Projects
     </h1>
-    <p className="mx-auto mb-8 max-w-2xl px-6 text-center text-gray-dark text-sm leading-relaxed dark:text-dark-text-secondary">
+    <p className="text-gray-dark dark:text-dark-text-secondary mx-auto mb-8 max-w-2xl px-6 text-center text-sm leading-relaxed">
       A collection of React libraries, developer tools, and frontend experiments I have built in
       public. Each project reflects the kind of product engineering, design systems work, and
       tooling I care about.
@@ -111,42 +76,15 @@ const OpenSourcePage = () => (
         key={project.name}
         {...project}
         cardClickable
-        className="border-gray-lighter border-b py-6 last:border-b-0 dark:border-dark-border"
+        className="border-gray-lighter dark:border-dark-border border-b py-6 last:border-b-0"
         headingLevel="h2"
-        priority={project.name === OPEN_SOURCE_PROJECTS[0]?.name}
+        preloadImage={project.name === OPEN_SOURCE_PROJECTS[0]?.name}
         showDemoButton
       />
     ))}
 
-    <script
-      /* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data */
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(projectsJsonLd) }}
-      type="application/ld+json"
-    />
-    <script
-      /* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data */
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify({
-          '@context': 'https://schema.org',
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            {
-              '@type': 'ListItem',
-              position: 1,
-              name: 'Home',
-              item: 'https://anm.dev',
-            },
-            {
-              '@type': 'ListItem',
-              position: 2,
-              name: 'Open Source',
-              item: 'https://anm.dev/open-source',
-            },
-          ],
-        }),
-      }}
-      type="application/ld+json"
-    />
+    <JsonLd data={projectsSchema} />
+    <JsonLd data={createBreadcrumbSchema({ name: 'Open Source', path: PATH })} />
   </section>
 )
 

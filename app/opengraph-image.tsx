@@ -1,6 +1,6 @@
-import { createOgImageResponse, DEFAULT_OG_ALT, OG_IMAGE_SIZE } from 'lib/og-image'
+import { createOgImageResponse, OG_IMAGE_SIZE } from 'lib/og-image'
 
-export const alt = DEFAULT_OG_ALT
+export const alt = 'Anmol Mahatpurkar - Staff Software Engineer'
 export const size = OG_IMAGE_SIZE
 export const contentType = 'image/png'
 export const runtime = 'nodejs'

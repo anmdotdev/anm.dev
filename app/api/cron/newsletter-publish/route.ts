@@ -1,70 +1,42 @@
-import { emitBackendLog, flushPostHogLogs } from 'lib/analytics/logs'
-import { getCronAuthorizationHeader, runNewsletterPublishJob } from 'lib/newsletter'
-import type { NextRequest } from 'next/server'
-import { after } from 'next/server'
+import { createRequestTracker, getErrorMessage } from 'lib/api/request-tracker'
+import { runNewsletterPublishJob } from 'lib/newsletter/campaigns'
+import { getCronAuthorizationHeader } from 'lib/newsletter/config'
+import { toPublishLogAttributes } from 'lib/newsletter/publish-log'
 
 export const maxDuration = 60
 
-export const GET = async (request: NextRequest) => {
-  const startedAt = Date.now()
-
-  after(async () => {
-    await flushPostHogLogs()
+export const GET = async (request: Request) => {
+  const tracker = createRequestTracker(request, {
+    eventName: 'newsletter.publish.cron.request.completed',
   })
 
   try {
     if (request.headers.get('authorization') !== getCronAuthorizationHeader()) {
-      emitBackendLog({
-        attributes: {
-          duration_ms: Date.now() - startedAt,
-          http_method: request.method,
-          http_route: request.nextUrl.pathname,
-          http_status_code: 401,
-          outcome: 'unauthorized',
-        },
-        body: 'Newsletter cron request was rejected as unauthorized',
-        eventName: 'newsletter.publish.cron.request.completed',
-        level: 'WARN',
+      tracker.logCompletion({
+        message: 'Newsletter cron request was rejected as unauthorized',
+        outcome: 'unauthorized',
+        status: 401,
       })
       return Response.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     const result = await runNewsletterPublishJob()
-    emitBackendLog({
-      attributes: {
-        duration_ms: Date.now() - startedAt,
-        http_method: request.method,
-        http_route: request.nextUrl.pathname,
-        http_status_code: 200,
-        newsletter_campaigns_created: result.createdCampaigns,
-        newsletter_campaigns_failed: result.failedCampaigns,
-        newsletter_campaigns_sent: result.sentCampaigns,
-        newsletter_posts_skipped: result.skippedPosts,
-        newsletter_total_published_posts: result.totalPublishedPosts,
-        outcome: 'success',
-      },
-      body: 'Newsletter cron request completed successfully',
-      eventName: 'newsletter.publish.cron.request.completed',
+    tracker.logCompletion({
+      attributes: toPublishLogAttributes(result),
+      message: 'Newsletter cron request completed successfully',
+      outcome: 'success',
+      status: 200,
     })
-    return Response.json(result, { status: 200 })
+    return Response.json(result)
   } catch (error) {
-    emitBackendLog({
-      attributes: {
-        duration_ms: Date.now() - startedAt,
-        error_message: error instanceof Error ? error.message : 'cron_failed',
-        http_method: request.method,
-        http_route: request.nextUrl.pathname,
-        http_status_code: 500,
-        outcome: 'error',
-      },
-      body: 'Newsletter cron request failed',
-      eventName: 'newsletter.publish.cron.request.completed',
-      level: 'ERROR',
+    tracker.logCompletion({
+      attributes: { error_message: getErrorMessage(error, 'cron_failed') },
+      message: 'Newsletter cron request failed',
+      outcome: 'error',
+      status: 500,
     })
     return Response.json(
-      {
-        error: error instanceof Error ? error.message : 'Unable to run newsletter cron.',
-      },
+      { error: getErrorMessage(error, 'Unable to run newsletter cron.') },
       { status: 500 },
     )
   }

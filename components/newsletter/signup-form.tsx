@@ -8,8 +8,8 @@ import {
 } from 'lib/analytics/client'
 import { ANALYTICS_EVENTS } from 'lib/analytics/events'
 import { classnames } from 'lib/helpers'
-import { getStoredNewsletterEmail, setStoredNewsletterEmail } from 'lib/newsletter-email-storage'
-import { useState } from 'react'
+import { getStoredNewsletterEmail, setStoredNewsletterEmail } from 'lib/newsletter/stored-email'
+import { useEffect, useState } from 'react'
 
 interface NewsletterSignupFormProps {
   buttonLabel?: string
@@ -33,10 +33,15 @@ const NewsletterSignupForm = ({
   onSuccess,
   source,
 }: NewsletterSignupFormProps) => {
-  const [email, setEmail] = useState(() => getStoredNewsletterEmail())
+  const [email, setEmail] = useState('')
   const [company, setCompany] = useState('')
   const [status, setStatus] = useState<SubmissionStatus>('idle')
   const [error, setError] = useState<string | null>(null)
+  // Not an initial state, because the server cannot know it and hydration would mismatch.
+  useEffect(() => {
+    setEmail((current) => current || getStoredNewsletterEmail())
+  }, [])
+
   const isSubmitting = status === 'submitting'
   const isFormDisabled = disabled || isSubmitting
   const inputClassName =
@@ -151,7 +156,7 @@ const NewsletterSignupForm = ({
       </div>
 
       {error ? (
-        <p aria-live="polite" className="text-error-dark text-xs dark:text-error-light">
+        <p aria-live="polite" className="text-error-dark dark:text-error-light text-xs">
           {error}
         </p>
       ) : null}

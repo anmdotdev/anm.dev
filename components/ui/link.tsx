@@ -1,17 +1,20 @@
 import { classnames } from 'lib/helpers'
-import Image from 'next/image'
-import Link from 'next/link'
+import NextLink from 'next/link'
+import type { IconName } from './icon'
+import Icon from './icon'
 
-import downloadIcon from 'public/icons/download.svg'
-import newTabIcon from 'public/icons/new-tab.svg'
+export type AnalyticsProperties = Record<string, boolean | number | string | null | undefined>
 
-interface ILinkProps {
-  analyticsProperties?: Record<string, boolean | number | string | null | undefined>
+interface LinkProps {
+  analyticsProperties?: AnalyticsProperties
+  'aria-label'?: string
   children?: React.ReactNode
   className?: string
   download?: string
   external?: boolean
   href: string
+  /** Pages are prefetched once visible. Turn that off for links that are rarely followed. */
+  prefetch?: false
   rel?: string
   showIcon?: 'always' | 'hover' | 'never'
   style?: React.CSSProperties
@@ -19,12 +22,14 @@ interface ILinkProps {
 }
 
 const EXTERNAL_REL_VALUES = ['nofollow', 'noopener', 'noreferrer'] as const
-const REL_SPLIT_REGEX = /\s+/
-const PREFETCHABLE_PATH_REGEX = /^\/(?!.*\.[a-z0-9]+(?:[?#]|$)).*/i
-const NON_ALPHANUMERIC_REGEX = /[^a-z0-9]+/g
+const REL_SPLIT_REGEX = /\s+/u
+/** Site-relative and without a file extension, which would be a static file or feed. */
+const PAGE_PATH_REGEX = /^\/(?!.*\.[a-z0-9]+(?:[?#]|$)).*/iu
+const NON_ALPHANUMERIC_REGEX = /[^a-z0-9]+/gu
+const EDGE_DASHES_REGEX = /^-|-$/gu
 
 const toAnalyticsDataAttributes = (
-  analyticsProperties?: Record<string, boolean | number | string | null | undefined>,
+  analyticsProperties?: AnalyticsProperties,
 ): Record<string, string> => {
   if (!analyticsProperties) {
     return {}
@@ -32,14 +37,14 @@ const toAnalyticsDataAttributes = (
 
   return Object.fromEntries(
     Object.entries(analyticsProperties).flatMap(([key, value]) => {
-      if (value == null) {
+      if (value === null || value === undefined) {
         return []
       }
 
       const normalizedKey = key
         .toLowerCase()
         .replace(NON_ALPHANUMERIC_REGEX, '-')
-        .replace(/^-|-$/g, '')
+        .replace(EDGE_DASHES_REGEX, '')
 
       if (!normalizedKey) {
         return []
@@ -64,72 +69,66 @@ const getRelValue = (external?: boolean, rel?: string): string | undefined => {
   return Array.from(relValues).join(' ')
 }
 
-const shouldPrefetchHref = (href: string, external?: boolean): boolean => {
-  if (external) {
-    return false
-  }
-
-  return PREFETCHABLE_PATH_REGEX.test(href)
-}
-
-export default ({
+const Link = ({
   analyticsProperties,
   href,
-  target: propTarget,
+  target: targetProp,
   external,
   download,
+  prefetch,
   rel,
   children,
-  className,
+  className = '',
   showIcon = 'hover',
   ...rest
-}: ILinkProps) => {
-  const target = propTarget || (external ? '_blank' : undefined)
-  const iconClassName = classnames(
-    'text-gray ml-2',
-    showIcon === 'hover' ? 'opacity-0 group-hover:opacity-100' : '',
-  )
-
-  let icon: React.ReactNode = null
-  if (download) {
-    icon = (
-      <Image
-        alt=""
-        className={classnames(iconClassName, 'w-3')}
-        height={12}
-        src={downloadIcon}
-        width={12}
-      />
-    )
-  } else if (target === '_blank') {
-    icon = (
-      <Image
-        alt=""
-        className={classnames(iconClassName, 'w-4')}
-        height={16}
-        src={newTabIcon}
-        width={16}
-      />
-    )
+}: LinkProps) => {
+  const target = targetProp || (external ? '_blank' : undefined)
+  const isPage = !(external || download) && PAGE_PATH_REGEX.test(href)
+  let icon: IconName | null = null
+  if (showIcon !== 'never') {
+    if (download) {
+      icon = 'download'
+    } else if (target === '_blank') {
+      icon = 'new-tab'
+    }
   }
 
-  return (
-    <Link
-      {...rest}
-      className={classnames(
-        'group inline-flex items-center hover:underline focus-visible:underline focus-visible:outline-none',
-        className || '',
-      )}
-      {...toAnalyticsDataAttributes(analyticsProperties)}
-      download={download}
-      href={href}
-      prefetch={shouldPrefetchHref(href, external)}
-      rel={getRelValue(external, rel)}
-      target={target}
-    >
+  const anchorProps = {
+    ...rest,
+    ...toAnalyticsDataAttributes(analyticsProperties),
+    className: classnames(
+      'group inline-flex items-center hover:underline focus-visible:underline focus-visible:outline-none',
+      className,
+    ),
+    download,
+    href,
+    rel: getRelValue(external, rel),
+    target,
+  }
+  const content = (
+    <>
       {children}
+      {icon ? (
+        <Icon
+          className={classnames(
+            'text-gray ml-2',
+            download ? 'size-3' : 'size-4',
+            showIcon === 'hover' ? 'opacity-0 group-hover:opacity-100' : '',
+          )}
+          name={icon}
+        />
+      ) : null}
+    </>
+  )
 
-      {showIcon === 'never' ? null : icon}
-    </Link>
+  // Only pages benefit from client-side navigation. Anything else is a plain anchor.
+  return isPage ? (
+    <NextLink {...anchorProps} prefetch={prefetch}>
+      {content}
+    </NextLink>
+  ) : (
+    <a {...anchorProps}>{content}</a>
   )
 }
+
+export default Link

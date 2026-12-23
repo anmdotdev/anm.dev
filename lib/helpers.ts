@@ -4,7 +4,8 @@ const compactCountFormatter = new Intl.NumberFormat('en', {
   notation: 'compact',
 })
 
-export const classnames = (...args) => args.join(' ').trim()
+export const classnames = (...classes: (string | undefined)[]): string =>
+  classes.filter(Boolean).join(' ')
 
 export const formatCompactCount = (value: number): string =>
   compactCountFormatter.format(value).toLowerCase()

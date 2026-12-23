@@ -2,6 +2,7 @@
 
 import { captureAnalyticsEvent, getArticleAnalyticsContext } from 'lib/analytics/client'
 import { ANALYTICS_EVENTS } from 'lib/analytics/events'
+import { getAbsoluteUrl } from 'lib/site'
 import { useEffect, useRef, useState } from 'react'
 
 interface ShareButtonProps {
@@ -14,7 +15,6 @@ interface ShareButtonProps {
 type ShareFeedbackState = 'copied' | 'idle' | 'shared'
 
 const FEEDBACK_RESET_DELAY_MS = 2000
-const SITE_ORIGIN = 'https://anm.dev'
 
 const ShareButton = ({
   label = 'Share',
@@ -24,15 +24,16 @@ const ShareButton = ({
 }: ShareButtonProps) => {
   const [feedback, setFeedback] = useState<ShareFeedbackState>('idle')
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const postUrl = `${SITE_ORIGIN}/blog/${slug}`
+  const postUrl = getAbsoluteUrl(`/blog/${slug}`)
 
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current)
       }
-    }
-  }, [])
+    },
+    [],
+  )
 
   const setTransientFeedback = (nextFeedback: Exclude<ShareFeedbackState, 'idle'>) => {
     setFeedback(nextFeedback)
@@ -96,13 +97,6 @@ const ShareButton = ({
     }
   }
 
-  let ariaLabel = `${label} (open share sheet or copy post URL)`
-  if (feedback === 'copied') {
-    ariaLabel = `${label} (link copied)`
-  } else if (feedback === 'shared') {
-    ariaLabel = `${label} (share sheet opened)`
-  }
-
   let buttonText = label
   if (feedback === 'copied') {
     buttonText = 'Copied!'
@@ -110,19 +104,18 @@ const ShareButton = ({
     buttonText = 'Shared!'
   }
 
-  const labelClassName = visibleLabel === 'always' ? '' : 'hidden sm:inline'
+  const labelClassName = visibleLabel === 'always' ? '' : 'sr-only sm:not-sr-only'
 
   return (
     <button
-      aria-label={ariaLabel}
-      className="flex items-center gap-1.5 rounded-md border border-gray-lighter bg-white px-2 py-1.5 font-medium text-black text-xs transition-colors hover:bg-gray-lightest sm:px-3 dark:border-dark-border dark:bg-dark-surface dark:text-dark-text dark:hover:bg-dark-surface-hover"
+      className="border-gray-lighter hover:bg-gray-lightest dark:border-dark-border dark:bg-dark-surface dark:text-dark-text dark:hover:bg-dark-surface-hover relative flex items-center gap-1.5 rounded-md border bg-white px-2 py-1.5 text-xs font-medium text-black transition-colors sm:px-3"
       onClick={sharePost}
       type="button"
     >
       {feedback === 'copied' || feedback === 'shared' ? (
         <svg
           aria-hidden="true"
-          className="h-3.5 w-3.5 text-success-dark"
+          className="text-success-dark h-3.5 w-3.5"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"

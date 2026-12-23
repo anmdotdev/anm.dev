@@ -64,15 +64,30 @@ export const OPEN_SOURCE_PROJECTS: IOpenSourceProject[] = [
   },
 ]
 
-interface IGithubStarsParams {
-  githubOrgName: string
-  githubRepoName: string
-}
+const GITHUB_STARS_MAX_AGE_SECONDS = 86_400
+const GITHUB_TIMEOUT_MS = 5000
 
-export async function getGithubStars({ githubOrgName, githubRepoName }: IGithubStarsParams) {
-  const res = await fetch(`https://api.github.com/repos/${githubOrgName}/${githubRepoName}`, {
-    cache: 'force-cache',
-  })
-  const { stargazers_count } = await res.json()
-  return stargazers_count
+/** Resolves to null when GitHub is unreachable or rate limits us, so the page still renders. */
+export const getGithubStars = async (
+  githubOrgName: string,
+  githubRepoName: string,
+): Promise<number | null> => {
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${githubOrgName}/${githubRepoName}`,
+      {
+        next: { revalidate: GITHUB_STARS_MAX_AGE_SECONDS },
+        signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+      },
+    )
+
+    if (!response.ok) {
+      return null
+    }
+
+    const { stargazers_count: starCount } = (await response.json()) as { stargazers_count?: number }
+    return starCount ?? null
+  } catch {
+    return null
+  }
 }

@@ -1,61 +1,39 @@
-import { emitBackendLog, flushPostHogLogs } from 'lib/analytics/logs'
-import { handleResendWebhook, verifyResendWebhook } from 'lib/newsletter'
-import { after } from 'next/server'
+import { createRequestTracker, getErrorMessage } from 'lib/api/request-tracker'
+import { handleResendWebhook, verifyResendWebhook } from 'lib/newsletter/webhooks'
 
 export const POST = async (request: Request) => {
-  const startedAt = Date.now()
-  const body = await request.text()
-  const svixId = request.headers.get('svix-id')
-
-  after(async () => {
-    await flushPostHogLogs()
+  const webhookId = request.headers.get('svix-id')
+  const tracker = createRequestTracker(request, {
+    attributes: { email_provider: 'resend', webhook_id: webhookId },
+    eventName: 'webhook.resend.request.completed',
   })
 
   try {
-    const payload = verifyResendWebhook(body, {
-      id: svixId,
-      timestamp: request.headers.get('svix-timestamp'),
+    const payload = verifyResendWebhook(await request.text(), {
+      id: webhookId,
       signature: request.headers.get('svix-signature'),
+      timestamp: request.headers.get('svix-timestamp'),
     })
 
-    await handleResendWebhook(payload, svixId ?? undefined)
+    await handleResendWebhook(payload, webhookId ?? undefined)
 
-    emitBackendLog({
-      attributes: {
-        duration_ms: Date.now() - startedAt,
-        email_provider: 'resend',
-        http_method: 'POST',
-        http_route: '/api/webhooks/resend',
-        http_status_code: 200,
-        outcome: 'success',
-        webhook_event_type: payload.type,
-        webhook_id: svixId,
-      },
-      body: 'Resend webhook request completed successfully',
-      eventName: 'webhook.resend.request.completed',
+    tracker.logCompletion({
+      attributes: { webhook_event_type: payload.type },
+      message: 'Resend webhook request completed successfully',
+      outcome: 'success',
+      status: 200,
     })
-
-    return Response.json({ received: true }, { status: 200 })
+    return Response.json({ received: true })
   } catch (error) {
-    emitBackendLog({
-      attributes: {
-        duration_ms: Date.now() - startedAt,
-        email_provider: 'resend',
-        error_message: error instanceof Error ? error.message : 'webhook_verification_failed',
-        http_method: 'POST',
-        http_route: '/api/webhooks/resend',
-        http_status_code: 400,
-        outcome: 'error',
-        webhook_id: svixId,
-      },
-      body: 'Resend webhook request failed',
-      eventName: 'webhook.resend.request.completed',
+    tracker.logCompletion({
+      attributes: { error_message: getErrorMessage(error, 'webhook_verification_failed') },
       level: 'ERROR',
+      message: 'Resend webhook request failed',
+      outcome: 'error',
+      status: 400,
     })
     return Response.json(
-      {
-        error: error instanceof Error ? error.message : 'Unable to verify webhook.',
-      },
+      { error: getErrorMessage(error, 'Unable to verify webhook.') },
       { status: 400 },
     )
   }
