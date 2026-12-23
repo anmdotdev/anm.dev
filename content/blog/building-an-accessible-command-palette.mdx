@@ -1,0 +1,211 @@
+---
+title: "Building an Accessible Command Palette in React"
+date: 2026-09-22
+summary: "A practical guide to the focus management, keyboard behavior, and state design that make a command palette feel fast without leaving accessibility behind."
+seoDescription: "Learn how to build an accessible command palette in React with predictable keyboard navigation, focus restoration, semantic markup, and testable state."
+tags: [React, Frontend, Accessibility, UX, Testing]
+newsletterDisabled: true
+---
+
+Command palettes look simple: open a dialog, filter a list, and run the selected action. The visual design may only need an input and a few rows, but the interaction model carries much more responsibility.
+
+A useful command palette must work without a mouse, announce itself clearly to assistive technology, preserve focus, handle empty results, and remain predictable as the query changes. Those details are not polish added after the component works. They are the component.
+
+> Fast interaction comes from predictable behavior, not from removing every visible control.
+
+Here is how I would design a small command palette that stays understandable as it grows.
+
+## Start With Commands as Data
+
+Keep the available actions separate from the UI. Each command needs a stable identifier, a human-readable label, and one function that performs the action.
+
+```ts title="commands.ts"
+export interface Command {
+  id: string
+  keywords: string[]
+  label: string
+  run: () => void
+}
+
+export const commands: Command[] = [
+  {
+    id: 'open-settings',
+    label: 'Open settings',
+    keywords: ['preferences', 'account'],
+    run: () => window.location.assign('/settings'),
+  },
+  {
+    id: 'view-shortcuts',
+    label: 'View keyboard shortcuts',
+    keywords: ['help', 'keys'],
+    run: () => window.location.assign('/shortcuts'),
+  },
+]
+```
+
+This structure gives the interface one source of truth. It also makes filtering and execution easy to test without rendering the dialog.
+
+The `id` should describe the action rather than its position. List indices change whenever filtering changes, so they are poor identifiers for selection, analytics, and React keys.
+
+## Model Selection Explicitly
+
+A palette usually needs four pieces of state:
+
+- whether the dialog is open
+- the current query
+- the filtered commands
+- the identifier of the active command
+
+Store the query and active identifier. Derive the filtered list from the command data instead of storing another copy in state.
+
+```ts title="use-command-results.ts"
+const normalize = (value: string): string => value.trim().toLowerCase()
+
+export const filterCommands = (
+  commands: Command[],
+  query: string,
+): Command[] => {
+  const term = normalize(query)
+
+  if (!term) {
+    return commands
+  }
+
+  return commands.filter((command) =>
+    [command.label, ...command.keywords]
+      .map(normalize)
+      .some((value) => value.includes(term)),
+  )
+}
+```
+
+Deriving results prevents the query and result list from drifting out of sync. It also keeps the matching rule independent from the component, where it can be tested with plain inputs and outputs.
+
+When the query changes, verify that the active identifier still exists in the filtered results. If it does not, select the first result. If there are no results, clear the selection. This is more reliable than trying to preserve a numeric index across two differently sized lists.
+
+## Give the Dialog a Clear Structure
+
+The palette should use dialog semantics and expose a name. The input acts as a combobox, while the results form the listbox it controls.
+
+```tsx title="command-palette.tsx"
+<dialog aria-labelledby="command-palette-title" ref={dialogRef}>
+  <h2 className="sr-only" id="command-palette-title">
+    Command palette
+  </h2>
+
+  <input
+    aria-activedescendant={activeId ? `command-${activeId}` : undefined}
+    aria-controls="command-results"
+    aria-expanded="true"
+    aria-label="Search commands"
+    autoComplete="off"
+    role="combobox"
+    value={query}
+  />
+
+  <ul id="command-results" role="listbox">
+    {results.map((command) => (
+      <li
+        aria-selected={command.id === activeId}
+        id={`command-${command.id}`}
+        key={command.id}
+        role="option"
+      >
+        {command.label}
+      </li>
+    ))}
+  </ul>
+</dialog>
+```
+
+The exact markup can vary, but the relationships should stay intact:
+
+- the dialog has an accessible name
+- the input identifies the result list it controls
+- the active descendant points to a real option
+- every option has a stable identifier
+- selection is exposed with `aria-selected`
+
+ARIA describes behavior; it does not create it. The component still needs to implement keyboard navigation, focus handling, and action execution.
+
+## Make the Keyboard Contract Predictable
+
+A small set of keys covers the core interaction:
+
+- `ArrowDown` moves to the next result
+- `ArrowUp` moves to the previous result
+- `Enter` runs the active command
+- `Escape` closes the palette
+- `Home` and `End` jump to the first and last result
+
+Choose whether arrow navigation wraps at the ends and apply that decision consistently. I usually wrap because command palettes are short-lived navigation surfaces, but stopping at the boundary is also valid.
+
+Do not intercept keys the component does not own. Text editing shortcuts, character input, and platform-specific input methods should continue to behave normally in the search field.
+
+It also helps to route command execution through one function:
+
+```ts
+const executeCommand = (command: Command | undefined): void => {
+  if (!command) {
+    return
+  }
+
+  closePalette()
+  command.run()
+}
+```
+
+Closing before navigation or mutation gives the interface a consistent lifecycle and reduces the chance of leaving stale state visible behind the next screen.
+
+## Treat Focus as Part of State
+
+When the palette opens, remember the element that currently has focus. Move focus into the search input after the dialog is visible. When it closes, return focus to the original element if that element still exists.
+
+That final condition matters. A command may navigate or remove the trigger from the page. Focus restoration should fail safely instead of trying to focus a disconnected node.
+
+The native `<dialog>` element can provide a useful modal foundation through `showModal()`, including focus containment and a backdrop. It does not remove the need to verify initial focus, closing behavior, and restoration in every browser the application supports.
+
+Avoid using a document-wide keydown listener for all palette behavior. A global listener is reasonable for the opening shortcut, but navigation keys should be handled near the input so the component owns only the events that occur while it is active.
+
+## Design the Empty State
+
+An empty result is not an error. It is a normal response to a query.
+
+Instead of leaving a blank panel, show a short message such as “No commands found.” If creating a new item is a valid action, present that as a deliberate command rather than silently changing what `Enter` does.
+
+The active identifier should be empty while there are no results. Otherwise, `aria-activedescendant` may refer to an option that is no longer mounted.
+
+This is also a good place to announce result changes with a restrained live region:
+
+```tsx
+<p aria-live="polite" className="sr-only">
+  {results.length === 1
+    ? '1 command available'
+    : `${results.length} commands available`}
+</p>
+```
+
+Use a polite announcement so ordinary typing is not interrupted. Test the experience with a screen reader before adding more detail; an overly chatty palette can be as difficult to use as a silent one.
+
+## Test Behavior, Not Implementation
+
+The highest-value tests describe the interaction contract:
+
+1. Opening the palette moves focus to the search input.
+2. Typing filters by labels and keywords.
+3. Arrow keys update the active option.
+4. Enter executes only the active command.
+5. Escape closes the dialog and restores focus.
+6. An empty result clears the active option.
+
+Keep filtering tests separate from browser interaction tests. The matching function can use fast unit tests, while the rendered component should be tested through roles, labels, and keyboard input.
+
+A final manual pass is still worthwhile. Use only the keyboard, zoom the page, try a screen reader, and confirm that reduced-motion preferences do not hide important state changes.
+
+## Keep the First Version Small
+
+Command palettes invite feature creep: grouped results, recent actions, fuzzy matching, remote search, nested pages, and custom shortcuts. None of those features fix a weak interaction model.
+
+Start with a short local command list and make the fundamentals reliable. Stable command data, explicit selection, semantic relationships, predictable keys, and careful focus restoration provide a foundation that can support more sophisticated search later.
+
+The best command palette feels quick because users can trust what happens next. Accessibility is how that trust becomes part of the design rather than an afterthought.
